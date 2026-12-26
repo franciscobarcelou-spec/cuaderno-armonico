@@ -1,0 +1,1 @@
+if('serviceWorker' in navigator) {window.addEventListener('load', () => {navigator.serviceWorker.register('/cuaderno-armonico/sw.js', { scope: '/cuaderno-armonico/' })})}
