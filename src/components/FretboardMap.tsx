@@ -54,26 +54,26 @@ export const FretboardMap: React.FC<FretboardMapProps> = ({
   const frets = Array.from({ length: 13 }, (_, i) => i);
 
   return (
-    <div className="rounded-xl border border-[#E4E0D8] bg-white p-4 sm:p-5">
+    <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 sm:p-5">
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
         <div>
-          <h3 className="font-display text-base font-semibold text-[#18181B]">{title}</h3>
-          {subtitle && <p className="text-xs text-[#52525B] mt-0.5">{subtitle}</p>}
+          <h3 className="font-display text-base font-semibold text-[var(--text-primary)]">{title}</h3>
+          {subtitle && <p className="text-xs text-[var(--text-muted)] mt-0.5">{subtitle}</p>}
         </div>
-        <div className="flex flex-wrap items-center gap-3 text-xs text-[#52525B]">
+        <div className="flex flex-wrap items-center gap-3 text-xs text-[var(--text-muted)]">
           <span className="inline-flex items-center gap-1.5">
-            <span className="inline-block h-2.5 w-2.5 rounded-full bg-[#C83E2B]" />
+            <span className="inline-block h-2.5 w-2.5 rounded-full bg-[var(--accent)]" />
             Tónica ({dict[root]})
           </span>
           {chordToneSet && (
             <span className="inline-flex items-center gap-1.5">
-              <span className="inline-block h-2.5 w-2.5 rounded-full bg-[#18181B]" />
+              <span className="inline-block h-2.5 w-2.5 rounded-full bg-[var(--text-primary)]" />
               Notas del acorde
             </span>
           )}
           {blueNotePitchClass !== undefined && (
             <span className="inline-flex items-center gap-1.5">
-              <span className="inline-block h-2.5 w-2.5 rounded-full border-2 border-[#C83E2B] bg-white" />
+              <span className="inline-block h-2.5 w-2.5 rounded-full border-2 border-[var(--accent)] bg-[var(--bg-surface)]" />
               Nota blue ({NOTE_NAMES_FLAT[blueNotePitchClass]})
             </span>
           )}
@@ -82,11 +82,11 @@ export const FretboardMap: React.FC<FretboardMapProps> = ({
 
       <div className="overflow-x-auto pb-1">
         <div className="min-w-[700px]">
-          <div className="relative rounded-lg border border-[#E4E0D8] bg-[#FAF9F6] px-2 py-3">
+          <div className="relative rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 py-3">
             {/* Highlight box range */}
             {highlightBox && (
               <div
-                className="pointer-events-none absolute top-1 bottom-7 rounded-md border border-[#C83E2B]/30 bg-[#C83E2B]/[0.05]"
+                className="pointer-events-none absolute top-1 bottom-7 rounded-md border border-[var(--accent)]/30 bg-[var(--accent)]/[0.05]"
                 style={{
                   left: `calc(34px + (${highlightBox[0]} / 13) * (100% - 42px))`,
                   width: `calc(((${highlightBox[1] - highlightBox[0] + 1}) / 13) * (100% - 42px))`,
@@ -99,7 +99,7 @@ export const FretboardMap: React.FC<FretboardMapProps> = ({
               {DISPLAY_STRINGS.map((str, rowIdx) => (
                 <div key={str.idx} className="relative flex items-center h-8">
                   {/* String name */}
-                  <div className="w-7 shrink-0 text-center font-mono text-xs font-semibold text-[#52525B]">
+                  <div className="w-7 shrink-0 text-center font-mono text-xs font-semibold text-[var(--text-muted)]">
                     {str.label}
                   </div>
 
@@ -126,7 +126,7 @@ export const FretboardMap: React.FC<FretboardMapProps> = ({
                           key={fret}
                           className={`relative flex h-full items-center justify-center ${
                             fret === 0
-                              ? 'border-r-[3px] border-[#18181B]'
+                              ? 'border-r-[3px] border-[var(--text-primary)]'
                               : 'border-r border-[#D6D1C7]'
                           }`}
                         >
@@ -136,15 +136,15 @@ export const FretboardMap: React.FC<FretboardMapProps> = ({
                               onClick={() => handleNoteClick(str.idx, fret)}
                               title={`Cuerda ${str.label}, traste ${fret}: ${dict[pc]}`}
                               className={`relative z-10 flex h-6 min-w-6 px-1 items-center justify-center rounded-full font-mono text-[10px] font-semibold transition-transform active:scale-90 ${
-                                isActive ? 'scale-125 ring-2 ring-[#C83E2B]/40' : 'hover:scale-110'
+                                isActive ? 'scale-125 ring-2 ring-[var(--accent)]/40' : 'hover:scale-110'
                               } ${
                                 isRoot
-                                  ? 'bg-[#C83E2B] text-white'
+                                  ? 'bg-[var(--accent)] text-white'
                                   : isBlue
-                                  ? 'border-2 border-[#C83E2B] bg-white text-[#C83E2B]'
+                                  ? 'border-2 border-[var(--accent)] bg-[var(--bg-surface)] text-[var(--accent)]'
                                   : isChordTone
-                                  ? 'bg-[#18181B] text-white'
-                                  : 'border border-[#27272A]/70 bg-white text-[#18181B]'
+                                  ? 'bg-[var(--text-primary)] text-white'
+                                  : 'border border-[#27272A]/70 bg-[var(--bg-surface)] text-[var(--text-primary)]'
                               }`}
                             >
                               {isBlue ? NOTE_NAMES_FLAT[pc] : dict[pc]}
@@ -166,7 +166,7 @@ export const FretboardMap: React.FC<FretboardMapProps> = ({
                   <div
                     key={`num-${fret}`}
                     className={`text-center font-mono text-[11px] tabular-nums ${
-                      FRET_MARKERS.includes(fret) ? 'font-semibold text-[#18181B]' : 'text-[#71717A]'
+                      FRET_MARKERS.includes(fret) ? 'font-semibold text-[var(--text-primary)]' : 'text-[var(--text-muted)]'
                     }`}
                   >
                     {fret}
@@ -175,7 +175,7 @@ export const FretboardMap: React.FC<FretboardMapProps> = ({
               </div>
             </div>
           </div>
-          <p className="mt-2 text-xs text-[#71717A]">
+          <p className="mt-2 text-xs text-[var(--text-muted)]">
             Toca cualquier nota del mástil para escuchar su altura real y verificar tu afinación.
           </p>
         </div>

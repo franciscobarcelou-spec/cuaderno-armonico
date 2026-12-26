@@ -228,18 +228,18 @@ export const DrumStudio: React.FC<DrumStudioProps> = ({
   return (
     <div className="space-y-8">
       {/* Header */}
-      <div className="flex flex-col gap-4 border-b border-[#E4E0D8] pb-6 lg:flex-row lg:items-end lg:justify-between">
+      <div className="flex flex-col gap-4 border-b border-[var(--border-subtle)] pb-6 lg:flex-row lg:items-end lg:justify-between">
         <div className="max-w-2xl">
-          <p className="text-xs font-medium text-[#71717A]">
+          <p className="text-xs font-medium text-[var(--text-muted)]">
             Fase 3 · Cuaderno interactivo de ritmos de batería · Rellenable con audio real
           </p>
-          <h1 className="mt-1 font-display text-2xl font-semibold tracking-tight text-[#18181B] sm:text-3xl">
+          <h1 className="mt-1 font-display text-2xl font-semibold tracking-tight text-[var(--text-primary)] sm:text-3xl">
             Grillas de 16 y 12 pasos, pentagramas y guía rápida
           </h1>
         </div>
 
         {/* View Mode Switcher */}
-        <div className="inline-flex flex-wrap items-center rounded-xl border border-[#E4E0D8] bg-[#F3F1EC] p-1 self-start lg:self-auto">
+        <div className="inline-flex flex-wrap items-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-1 self-start lg:self-auto">
           <button
             type="button"
             onClick={() => {
@@ -248,7 +248,7 @@ export const DrumStudio: React.FC<DrumStudioProps> = ({
               setTimeSignature('4/4');
             }}
             className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-medium transition-colors whitespace-nowrap min-h-[40px] ${
-              viewMode === 'grid16' ? 'bg-white text-[#18181B] shadow-xs' : 'text-[#52525B] hover:text-[#18181B]'
+              viewMode === 'grid16' ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
             }`}
           >
             <Grid className="h-3.5 w-3.5" />
@@ -262,7 +262,7 @@ export const DrumStudio: React.FC<DrumStudioProps> = ({
               setTimeSignature('12/8');
             }}
             className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-medium transition-colors whitespace-nowrap min-h-[40px] ${
-              viewMode === 'grid12' ? 'bg-white text-[#18181B] shadow-xs' : 'text-[#52525B] hover:text-[#18181B]'
+              viewMode === 'grid12' ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
             }`}
           >
             <Grid className="h-3.5 w-3.5" />
@@ -272,7 +272,7 @@ export const DrumStudio: React.FC<DrumStudioProps> = ({
             type="button"
             onClick={() => setViewMode('staff')}
             className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-medium transition-colors whitespace-nowrap min-h-[40px] ${
-              viewMode === 'staff' ? 'bg-white text-[#18181B] shadow-xs' : 'text-[#52525B] hover:text-[#18181B]'
+              viewMode === 'staff' ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
             }`}
           >
             <BookOpen className="h-3.5 w-3.5" />
@@ -282,10 +282,10 @@ export const DrumStudio: React.FC<DrumStudioProps> = ({
       </div>
 
       {/* Main Transport + Editable Notebook Metadata Bar */}
-      <div className="rounded-xl border border-[#E4E0D8] bg-white p-5 space-y-4">
+      <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 space-y-4">
         <div className="grid grid-cols-1 gap-3 md:grid-cols-12 items-end">
           <div className="md:col-span-4">
-            <label className="block text-xs font-medium text-[#52525B] mb-1">
+            <label className="block text-xs font-medium text-[var(--text-muted)] mb-1">
               Nombre del ritmo
             </label>
             <input
@@ -293,13 +293,13 @@ export const DrumStudio: React.FC<DrumStudioProps> = ({
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Ej. Groove estribillo"
-              className="w-full rounded-lg border border-[#D6D1C7] bg-[#FAF9F6] px-3 py-2 text-sm text-[#18181B] focus:border-[#18181B] focus:bg-white focus:outline-none"
+              className="w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-2 text-sm text-[var(--text-primary)] focus:border-[var(--text-primary)] focus:bg-[var(--bg-surface)] focus:outline-none"
             />
           </div>
 
           <div className="md:col-span-3">
-            <label className="block text-xs font-medium text-[#52525B] mb-1">
-              BPM: <span className="font-mono font-semibold text-[#18181B] tabular-nums">{bpm}</span>
+            <label className="block text-xs font-medium text-[var(--text-muted)] mb-1">
+              BPM: <span className="font-mono font-semibold text-[var(--text-primary)] tabular-nums">{bpm}</span>
             </label>
             <input
               type="range"
@@ -307,29 +307,29 @@ export const DrumStudio: React.FC<DrumStudioProps> = ({
               max={190}
               value={bpm}
               onChange={(e) => setBpm(Number(e.target.value))}
-              className="w-full accent-[#C83E2B]"
+              className="w-full accent-[var(--accent)]"
             />
           </div>
 
           <div className="grid grid-cols-2 gap-2 md:col-span-2">
             <div>
-              <label className="block text-xs font-medium text-[#52525B] mb-1">Compás</label>
+              <label className="block text-xs font-medium text-[var(--text-muted)] mb-1">Compás</label>
               <input
                 type="text"
                 value={timeSignature}
                 onChange={(e) => setTimeSignature(e.target.value)}
-                className="w-full rounded-lg border border-[#D6D1C7] bg-[#FAF9F6] px-2.5 py-2 font-mono text-xs text-[#18181B]"
+                className="w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-2 font-mono text-xs text-[var(--text-primary)]"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-[#52525B] mb-1">Compases</label>
+              <label className="block text-xs font-medium text-[var(--text-muted)] mb-1">Compases</label>
               <input
                 type="number"
                 min={1}
                 max={16}
                 value={bars}
                 onChange={(e) => setBars(Math.max(1, Number(e.target.value)))}
-                className="w-full rounded-lg border border-[#D6D1C7] bg-[#FAF9F6] px-2.5 py-2 font-mono text-xs text-[#18181B] tabular-nums"
+                className="w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-2 font-mono text-xs text-[var(--text-primary)] tabular-nums"
               />
             </div>
           </div>
@@ -339,7 +339,7 @@ export const DrumStudio: React.FC<DrumStudioProps> = ({
               type="button"
               onClick={togglePlay}
               className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-medium text-white transition-colors whitespace-nowrap min-h-[40px] ${
-                isPlaying ? 'bg-[#C83E2B] hover:bg-[#B23322]' : 'bg-[#18181B] hover:bg-[#27272A]'
+                isPlaying ? 'bg-[var(--accent)] hover:bg-[#B23322]' : 'bg-[var(--accent)] hover:bg-[var(--accent-hover)]'
               }`}
             >
               {isPlaying ? <Square className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
@@ -349,7 +349,7 @@ export const DrumStudio: React.FC<DrumStudioProps> = ({
             <button
               type="button"
               onClick={handleSaveCurrentPattern}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#C83E2B] px-3.5 py-2 text-xs font-medium text-white hover:bg-[#B23322] transition-colors whitespace-nowrap min-h-[40px]"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent)] px-3.5 py-2 text-xs font-medium text-white hover:bg-[#B23322] transition-colors whitespace-nowrap min-h-[40px]"
             >
               <Save className="h-3.5 w-3.5" />
               <span>Guardar</span>
@@ -360,13 +360,13 @@ export const DrumStudio: React.FC<DrumStudioProps> = ({
         {/* Presets & Clear Strip */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#EFECE4] pt-3">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-xs font-medium text-[#71717A] mr-1">Bases rápidas:</span>
+            <span className="text-xs font-medium text-[var(--text-muted)] mr-1">Bases rápidas:</span>
             {DRUM_PRESETS.map((preset) => (
               <button
                 key={preset.id}
                 type="button"
                 onClick={() => handleLoadPreset(preset.id)}
-                className="rounded-lg border border-[#E4E0D8] bg-[#FAF9F6] px-2.5 py-1.5 text-xs font-medium text-[#3F3F46] hover:border-[#18181B] hover:text-[#18181B] transition-colors whitespace-nowrap"
+                className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-xs font-medium text-[#3F3F46] hover:border-[var(--text-primary)] hover:text-[var(--text-primary)] transition-colors whitespace-nowrap"
               >
                 {preset.name}
               </button>
@@ -380,7 +380,7 @@ export const DrumStudio: React.FC<DrumStudioProps> = ({
             <button
               type="button"
               onClick={handleClearGrid}
-              className="inline-flex items-center gap-1 text-xs font-medium text-[#71717A] hover:text-[#C83E2B]"
+              className="inline-flex items-center gap-1 text-xs font-medium text-[var(--text-muted)] hover:text-[var(--accent)]"
             >
               <Eraser className="h-3.5 w-3.5" />
               <span>Vaciar grilla</span>
@@ -391,25 +391,25 @@ export const DrumStudio: React.FC<DrumStudioProps> = ({
 
       {/* INTERACTIVE 16-STEP OR 12-STEP GRID SEQUENCER (Faithful to ritmos_bateria.pdf pages 2–4) */}
       {(viewMode === 'grid16' || viewMode === 'grid12') && (
-        <div className="rounded-xl border border-[#E4E0D8] bg-white p-4 sm:p-5 space-y-3">
+        <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 sm:p-5 space-y-3">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <div>
-              <h2 className="font-display text-lg font-semibold text-[#18181B]">
+              <h2 className="font-display text-lg font-semibold text-[var(--text-primary)]">
                 {viewMode === 'grid16'
                   ? 'Grilla de ritmos · 16 pasos (semicorcheas en 4/4)'
                   : 'Grilla de ritmos · 12 pasos (tresillos, shuffle y 12/8)'}
               </h2>
-              <p className="text-xs text-[#52525B]">
+              <p className="text-xs text-[var(--text-muted)]">
                 Un clic marca golpe normal · Segundo clic marca acento fuerte (rojo) · Tercer clic borra. Pulsa el nombre de cada pieza para probar su sonido.
               </p>
             </div>
-            <div className="flex items-center gap-3 text-xs text-[#52525B]">
+            <div className="flex items-center gap-3 text-xs text-[var(--text-muted)]">
               <span className="inline-flex items-center gap-1.5">
-                <span className="inline-block h-3 w-3 rounded-[3px] bg-[#18181B]" />
+                <span className="inline-block h-3 w-3 rounded-[3px] bg-[var(--accent)]" />
                 Golpe
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <span className="inline-block h-3 w-3 rounded-[3px] bg-[#C83E2B]" />
+                <span className="inline-block h-3 w-3 rounded-[3px] bg-[var(--accent)]" />
                 Acento
               </span>
             </div>
@@ -419,7 +419,7 @@ export const DrumStudio: React.FC<DrumStudioProps> = ({
             <div className={viewMode === 'grid16' ? 'min-w-[760px]' : 'min-w-[620px]'}>
               {/* Subdivision Header Row */}
               <div className="flex items-center mb-1.5">
-                <div className="w-40 shrink-0 pr-3 text-right text-[11px] font-medium text-[#71717A]">
+                <div className="w-40 shrink-0 pr-3 text-right text-[11px] font-medium text-[var(--text-muted)]">
                   Instrumento
                 </div>
                 <div
@@ -434,10 +434,10 @@ export const DrumStudio: React.FC<DrumStudioProps> = ({
                         key={`hdr-${idx}`}
                         className={`text-center font-mono text-xs py-1 rounded transition-colors ${
                           isNow
-                            ? 'bg-[#C83E2B] text-white font-semibold'
+                            ? 'bg-[var(--accent)] text-white font-semibold'
                             : isDownbeat
-                            ? 'font-bold text-[#18181B]'
-                            : 'text-[#71717A]'
+                            ? 'font-bold text-[var(--text-primary)]'
+                            : 'text-[var(--text-muted)]'
                         }`}
                       >
                         {lbl}
@@ -461,13 +461,13 @@ export const DrumStudio: React.FC<DrumStudioProps> = ({
                               type="text"
                               value={otherLabel}
                               onChange={(e) => setOtherLabel(e.target.value)}
-                              className="w-20 rounded border border-[#D6D1C7] bg-[#FAF9F6] px-1.5 py-1 text-right text-xs text-[#18181B]"
+                              className="w-20 rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-1.5 py-1 text-right text-xs text-[var(--text-primary)]"
                               aria-label="Nombre de instrumento personalizado"
                             />
                             <select
                               value={otherSound}
                               onChange={(e) => setOtherSound(e.target.value as 'rimshot' | 'clap' | 'cowbell')}
-                              className="rounded border border-[#D6D1C7] bg-white px-1 py-1 text-[10px] text-[#52525B]"
+                              className="rounded border border-[var(--border-strong)] bg-[var(--bg-surface)] px-1 py-1 text-[10px] text-[var(--text-muted)]"
                               aria-label="Sonido personalizado"
                             >
                               <option value="rimshot">Rim</option>
@@ -479,7 +479,7 @@ export const DrumStudio: React.FC<DrumStudioProps> = ({
                           <button
                             type="button"
                             onClick={() => audioEngine.playDrum(row.id, 0.85, otherSound)}
-                            className="inline-flex items-center gap-1.5 text-right text-xs font-medium text-[#27272A] hover:text-[#C83E2B] transition-colors"
+                            className="inline-flex items-center gap-1.5 text-right text-xs font-medium text-[#27272A] hover:text-[var(--accent)] transition-colors"
                           >
                             <span>{row.label}</span>
                             <Volume2 className="h-3 w-3 opacity-50" />
@@ -505,17 +505,17 @@ export const DrumStudio: React.FC<DrumStudioProps> = ({
                               aria-pressed={val > 0}
                               className={`h-9 rounded-[5px] border transition-all flex items-center justify-center ${
                                 val === 2
-                                  ? 'border-[#C83E2B] bg-[#C83E2B] text-white'
+                                  ? 'border-[var(--accent)] bg-[var(--accent)] text-white'
                                   : val === 1
-                                  ? 'border-[#18181B] bg-[#18181B] text-white'
+                                  ? 'border-[var(--text-primary)] bg-[var(--accent)] text-white'
                                   : isAltGroup
-                                  ? 'border-[#D4D0C8] bg-[#E8E5DD] hover:border-[#71717A]'
-                                  : 'border-[#E4E0D8] bg-[#F5F3EE] hover:border-[#71717A]'
-                              } ${isNow ? 'ring-2 ring-[#C83E2B] ring-offset-1' : ''}`}
+                                  ? 'border-[#D4D0C8] bg-[#E8E5DD] hover:border-[var(--text-muted)]'
+                                  : 'border-[var(--border-subtle)] bg-[#F5F3EE] hover:border-[var(--text-muted)]'
+                              } ${isNow ? 'ring-2 ring-[var(--accent)] ring-offset-1' : ''}`}
                             >
                               {val === 2 && <span className="font-mono text-[10px] font-bold">›</span>}
                               {val === 1 && (
-                                <span className="h-1.5 w-1.5 rounded-full bg-white/85" />
+                                <span className="h-1.5 w-1.5 rounded-full bg-[var(--bg-surface)]/85" />
                               )}
                             </button>
                           );
@@ -534,12 +534,12 @@ export const DrumStudio: React.FC<DrumStudioProps> = ({
       {viewMode === 'staff' && (
         <div className="space-y-6">
           {/* 1. Guía rápida (Page 1 of PDF) */}
-          <div className="rounded-xl border border-[#E4E0D8] bg-white p-5 space-y-5">
+          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 space-y-5">
             <div>
-              <h2 className="font-display text-lg font-semibold text-[#18181B]">
+              <h2 className="font-display text-lg font-semibold text-[var(--text-primary)]">
                 Guía rápida · Dónde va cada pieza en el pentagrama
               </h2>
-              <p className="text-xs text-[#52525B] mt-0.5">
+              <p className="text-xs text-[var(--text-muted)] mt-0.5">
                 Cruz (×) = platillos / hi-hat · Óvalo (●) = tambores. Haz clic en cada figura para escucharla.
               </p>
             </div>
@@ -551,8 +551,8 @@ export const DrumStudio: React.FC<DrumStudioProps> = ({
                   <line key={y} x1="20" y1={y} x2="800" y2={y} stroke="#27272A" strokeWidth="1.2" />
                 ))}
                 {/* Percussion Clef */}
-                <rect x="34" y="42" width="5" height="28" fill="#18181B" />
-                <rect x="43" y="42" width="5" height="28" fill="#18181B" />
+                <rect x="34" y="42" width="5" height="28" fill="var(--text-primary)" />
+                <rect x="43" y="42" width="5" height="28" fill="var(--text-primary)" />
 
                 {[
                   { id: 'other' as DrumInstrumentId, label: 'Hi-hat pedal', x: 110, pos: 8, sym: 'x' },
@@ -576,7 +576,7 @@ export const DrumStudio: React.FC<DrumStudioProps> = ({
                         <line x1={item.x - 12} y1={cy} x2={item.x + 12} y2={cy} stroke="#27272A" strokeWidth="1.2" />
                       )}
                       {item.sym === 'x' ? (
-                        <g stroke="#18181B" strokeWidth="2.2" className="group-hover:stroke-[#C83E2B]">
+                        <g stroke="var(--text-primary)" strokeWidth="2.2" className="group-hover:stroke-[var(--accent)]">
                           <line x1={item.x - 6} y1={cy - 6} x2={item.x + 6} y2={cy + 6} />
                           <line x1={item.x + 6} y1={cy - 6} x2={item.x - 6} y2={cy + 6} />
                         </g>
@@ -586,8 +586,8 @@ export const DrumStudio: React.FC<DrumStudioProps> = ({
                           cy={cy}
                           rx="7.5"
                           ry="5.5"
-                          fill="#18181B"
-                          className="group-hover:fill-[#C83E2B]"
+                          fill="var(--text-primary)"
+                          className="group-hover:fill-[var(--accent)]"
                         />
                       )}
                       <text
@@ -608,36 +608,36 @@ export const DrumStudio: React.FC<DrumStudioProps> = ({
 
             {/* Rhythmic Figure Equivalence */}
             <div className="grid grid-cols-2 gap-3 border-t border-[#EFECE4] pt-4 sm:grid-cols-4 text-xs">
-              <div className="rounded-lg bg-[#FAF9F6] border border-[#E4E0D8] p-3">
-                <p className="font-semibold text-[#18181B]">Negra (1/4)</p>
-                <p className="text-[#52525B] mt-0.5">4 pasos en grilla de 16</p>
-                <p className="font-mono text-[11px] text-[#71717A] mt-1">1 · 2 · 3 · 4</p>
+              <div className="rounded-lg bg-[var(--bg-canvas)] border border-[var(--border-subtle)] p-3">
+                <p className="font-semibold text-[var(--text-primary)]">Negra (1/4)</p>
+                <p className="text-[var(--text-muted)] mt-0.5">4 pasos en grilla de 16</p>
+                <p className="font-mono text-[11px] text-[var(--text-muted)] mt-1">1 · 2 · 3 · 4</p>
               </div>
-              <div className="rounded-lg bg-[#FAF9F6] border border-[#E4E0D8] p-3">
-                <p className="font-semibold text-[#18181B]">Corcheas (1/8)</p>
-                <p className="text-[#52525B] mt-0.5">2 pasos c/u en grilla de 16</p>
-                <p className="font-mono text-[11px] text-[#71717A] mt-1">1 &amp; 2 &amp; 3 &amp; 4 &amp;</p>
+              <div className="rounded-lg bg-[var(--bg-canvas)] border border-[var(--border-subtle)] p-3">
+                <p className="font-semibold text-[var(--text-primary)]">Corcheas (1/8)</p>
+                <p className="text-[var(--text-muted)] mt-0.5">2 pasos c/u en grilla de 16</p>
+                <p className="font-mono text-[11px] text-[var(--text-muted)] mt-1">1 &amp; 2 &amp; 3 &amp; 4 &amp;</p>
               </div>
-              <div className="rounded-lg bg-[#FAF9F6] border border-[#E4E0D8] p-3">
-                <p className="font-semibold text-[#18181B]">Semicorcheas (1/16)</p>
-                <p className="text-[#52525B] mt-0.5">1 paso c/u en grilla de 16</p>
-                <p className="font-mono text-[11px] text-[#71717A] mt-1">1 e &amp; a 2 e &amp; a...</p>
+              <div className="rounded-lg bg-[var(--bg-canvas)] border border-[var(--border-subtle)] p-3">
+                <p className="font-semibold text-[var(--text-primary)]">Semicorcheas (1/16)</p>
+                <p className="text-[var(--text-muted)] mt-0.5">1 paso c/u en grilla de 16</p>
+                <p className="font-mono text-[11px] text-[var(--text-muted)] mt-1">1 e &amp; a 2 e &amp; a...</p>
               </div>
-              <div className="rounded-lg bg-[#FAF9F6] border border-[#E4E0D8] p-3">
-                <p className="font-semibold text-[#18181B]">Tresillo de corcheas</p>
-                <p className="text-[#52525B] mt-0.5">Grilla de 12 pasos (6/8 · 12/8)</p>
-                <p className="font-mono text-[11px] text-[#71717A] mt-1">1 la li 2 la li...</p>
+              <div className="rounded-lg bg-[var(--bg-canvas)] border border-[var(--border-subtle)] p-3">
+                <p className="font-semibold text-[var(--text-primary)]">Tresillo de corcheas</p>
+                <p className="text-[var(--text-muted)] mt-0.5">Grilla de 12 pasos (6/8 · 12/8)</p>
+                <p className="font-mono text-[11px] text-[var(--text-muted)] mt-1">1 la li 2 la li...</p>
               </div>
             </div>
           </div>
 
           {/* 2. Pentagrama en vivo con guía de conteo (Pages 5–6 of PDF) */}
-          <div className="rounded-xl border border-[#E4E0D8] bg-white p-5 space-y-3">
+          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 space-y-3">
             <div>
-              <h2 className="font-display text-lg font-semibold text-[#18181B]">
+              <h2 className="font-display text-lg font-semibold text-[var(--text-primary)]">
                 Pentagrama con guía de conteo (transcripción en vivo de tu grilla de 16 pasos)
               </h2>
-              <p className="text-xs text-[#52525B]">
+              <p className="text-xs text-[var(--text-muted)]">
                 Cada nota que marcas en la grilla aparece aquí automáticamente en su línea exacta del pentagrama.
               </p>
             </div>
@@ -647,8 +647,8 @@ export const DrumStudio: React.FC<DrumStudioProps> = ({
                 {[28, 42, 56, 70, 84].map((y) => (
                   <line key={y} x1="20" y1={y} x2="840" y2={y} stroke="#27272A" strokeWidth="1.2" />
                 ))}
-                <rect x="34" y="42" width="5" height="28" fill="#18181B" />
-                <rect x="43" y="42" width="5" height="28" fill="#18181B" />
+                <rect x="34" y="42" width="5" height="28" fill="var(--text-primary)" />
+                <rect x="43" y="42" width="5" height="28" fill="var(--text-primary)" />
                 <line x1="76" y1="28" x2="76" y2="84" stroke="#27272A" strokeWidth="1.5" />
                 <line x1="840" y1="28" x2="840" y2="84" stroke="#27272A" strokeWidth="2.5" />
 
@@ -663,7 +663,7 @@ export const DrumStudio: React.FC<DrumStudioProps> = ({
                         y1="14"
                         x2={x}
                         y2="96"
-                        stroke={isNow ? '#C83E2B' : isDown ? '#A1A1AA' : '#E4E0D8'}
+                        stroke={isNow ? 'var(--accent)' : isDown ? '#A1A1AA' : 'var(--border-subtle)'}
                         strokeDasharray={isDown ? undefined : '2 3'}
                         strokeWidth={isNow ? 2 : 1}
                       />
@@ -674,7 +674,7 @@ export const DrumStudio: React.FC<DrumStudioProps> = ({
                         fontSize="11"
                         fontFamily="IBM Plex Mono, monospace"
                         fontWeight={isDown || isNow ? 700 : 400}
-                        fill={isNow ? '#C83E2B' : isDown ? '#18181B' : '#71717A'}
+                        fill={isNow ? 'var(--accent)' : isDown ? 'var(--text-primary)' : 'var(--text-muted)'}
                       >
                         {lbl}
                       </text>
@@ -684,7 +684,7 @@ export const DrumStudio: React.FC<DrumStudioProps> = ({
                         const v = grid16[row.id][idx];
                         if (!v) return null;
                         const cy = STAFF_Y_FOR_POS[row.staffPosition];
-                        const color = v === 2 ? '#C83E2B' : '#18181B';
+                        const color = v === 2 ? 'var(--accent)' : 'var(--text-primary)';
                         return (
                           <g key={`${row.id}-${idx}`}>
                             {row.staffPosition === 0 && (
@@ -709,13 +709,13 @@ export const DrumStudio: React.FC<DrumStudioProps> = ({
           </div>
 
           {/* 3. Pentagrama libre para fills e ideas sueltas (Page 7 of PDF) */}
-          <div className="rounded-xl border border-[#E4E0D8] bg-white p-5 space-y-4">
+          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 className="font-display text-lg font-semibold text-[#18181B]">
+                <h2 className="font-display text-lg font-semibold text-[var(--text-primary)]">
                   Pentagrama libre para fills e ideas sueltas
                 </h2>
-                <p className="text-xs text-[#52525B]">
+                <p className="text-xs text-[var(--text-muted)]">
                   Sin compás ni grilla fija: elige una pieza y haz clic en cualquier punto del pentagrama para anotar un fill.
                 </p>
               </div>
@@ -723,7 +723,7 @@ export const DrumStudio: React.FC<DrumStudioProps> = ({
                 <select
                   value={freeSelectedInstrument}
                   onChange={(e) => setFreeSelectedInstrument(e.target.value as DrumInstrumentId)}
-                  className="rounded-lg border border-[#D6D1C7] bg-[#FAF9F6] px-3 py-1.5 text-xs font-medium text-[#18181B]"
+                  className="rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)]"
                 >
                   {DRUM_ROWS.map((r) => (
                     <option key={r.id} value={r.id}>
@@ -735,7 +735,7 @@ export const DrumStudio: React.FC<DrumStudioProps> = ({
                   <button
                     type="button"
                     onClick={() => setFreeItems([])}
-                    className="rounded-lg border border-[#E4E0D8] px-2.5 py-1.5 text-xs text-[#71717A] hover:text-[#C83E2B]"
+                    className="rounded-lg border border-[var(--border-subtle)] px-2.5 py-1.5 text-xs text-[var(--text-muted)] hover:text-[var(--accent)]"
                   >
                     Limpiar notas
                   </button>
@@ -743,7 +743,7 @@ export const DrumStudio: React.FC<DrumStudioProps> = ({
               </div>
             </div>
 
-            <div className="rounded-lg border border-[#E4E0D8] bg-[#FAF9F6] p-3">
+            <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3">
               <svg
                 viewBox="0 0 820 112"
                 onClick={handleFreeStaffClick}
@@ -752,8 +752,8 @@ export const DrumStudio: React.FC<DrumStudioProps> = ({
                 {[28, 42, 56, 70, 84].map((y) => (
                   <line key={y} x1="16" y1={y} x2="804" y2={y} stroke="#27272A" strokeWidth="1.2" />
                 ))}
-                <rect x="28" y="42" width="5" height="28" fill="#18181B" />
-                <rect x="37" y="42" width="5" height="28" fill="#18181B" />
+                <rect x="28" y="42" width="5" height="28" fill="var(--text-primary)" />
+                <rect x="37" y="42" width="5" height="28" fill="var(--text-primary)" />
 
                 {freeItems.map((item) => {
                   const spec = DRUM_ROWS.find((r) => r.id === item.instrument) ?? DRUM_ROWS[7];
@@ -762,12 +762,12 @@ export const DrumStudio: React.FC<DrumStudioProps> = ({
                   return (
                     <g key={item.id}>
                       {spec.symbol === 'x' ? (
-                        <g stroke="#C83E2B" strokeWidth="2.2">
+                        <g stroke="var(--accent)" strokeWidth="2.2">
                           <line x1={cx - 5.5} y1={cy - 5.5} x2={cx + 5.5} y2={cy + 5.5} />
                           <line x1={cx + 5.5} y1={cy - 5.5} x2={cx - 5.5} y2={cy + 5.5} />
                         </g>
                       ) : (
-                        <ellipse cx={cx} cy={cy} rx="6.8" ry="5" fill="#18181B" />
+                        <ellipse cx={cx} cy={cy} rx="6.8" ry="5" fill="var(--text-primary)" />
                       )}
                     </g>
                   );
@@ -776,7 +776,7 @@ export const DrumStudio: React.FC<DrumStudioProps> = ({
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#52525B] mb-1">
+              <label className="block text-xs font-medium text-[var(--text-muted)] mb-1">
                 Nota de fill / dinámica:
               </label>
               <input
@@ -784,7 +784,7 @@ export const DrumStudio: React.FC<DrumStudioProps> = ({
                 value={freeNotes}
                 onChange={(e) => setFreeNotes(e.target.value)}
                 placeholder="Ej. Redoble en Tom 1 → Tom 2 → Floor tom entrando al coro..."
-                className="w-full rounded-lg border border-[#D6D1C7] bg-[#FAF9F6] px-3.5 py-2 text-sm text-[#18181B] focus:border-[#18181B] focus:bg-white focus:outline-none"
+                className="w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3.5 py-2 text-sm text-[var(--text-primary)] focus:border-[var(--text-primary)] focus:bg-[var(--bg-surface)] focus:outline-none"
               />
             </div>
           </div>
@@ -792,13 +792,13 @@ export const DrumStudio: React.FC<DrumStudioProps> = ({
       )}
 
       {/* Saved Drum Patterns Library */}
-      <div className="rounded-xl border border-[#E4E0D8] bg-white p-5 space-y-4">
+      <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 space-y-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <div>
-            <h2 className="font-display text-lg font-semibold text-[#18181B]">
+            <h2 className="font-display text-lg font-semibold text-[var(--text-primary)]">
               Tus ritmos guardados
             </h2>
-            <p className="text-xs text-[#52525B]">
+            <p className="text-xs text-[var(--text-muted)]">
               Todos los ritmos guardados aquí quedan disponibles para vincularse a tus canciones de la Fase 2.
             </p>
           </div>
@@ -809,7 +809,7 @@ export const DrumStudio: React.FC<DrumStudioProps> = ({
               setName('Nuevo ritmo personalizado');
               handleClearGrid();
             }}
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-[#C83E2B] hover:underline"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--accent)] hover:underline"
           >
             <Plus className="h-3.5 w-3.5" />
             <span>Crear ritmo en blanco</span>
@@ -817,7 +817,7 @@ export const DrumStudio: React.FC<DrumStudioProps> = ({
         </div>
 
         {savedPatterns.length === 0 ? (
-          <p className="text-sm text-[#71717A] py-3">
+          <p className="text-sm text-[var(--text-muted)] py-3">
             Aún no has guardado ritmos propios. Marca la grilla arriba y pulsa &ldquo;Guardar&rdquo;.
           </p>
         ) : (
@@ -829,8 +829,8 @@ export const DrumStudio: React.FC<DrumStudioProps> = ({
                   key={pattern.id}
                   className={`flex items-center justify-between gap-3 rounded-xl border p-3.5 transition-colors ${
                     isSelected
-                      ? 'border-[#C83E2B] bg-[#FAF9F6]'
-                      : 'border-[#E4E0D8] bg-[#FAF9F6]/60 hover:border-[#A1A1AA]'
+                      ? 'border-[var(--accent)] bg-[var(--bg-canvas)]'
+                      : 'border-[var(--border-subtle)] bg-[var(--bg-canvas)]/60 hover:border-[#A1A1AA]'
                   }`}
                 >
                   <button
@@ -838,8 +838,8 @@ export const DrumStudio: React.FC<DrumStudioProps> = ({
                     onClick={() => handleLoadSaved(pattern)}
                     className="min-w-0 flex-1 text-left"
                   >
-                    <p className="text-sm font-semibold text-[#18181B] truncate">{pattern.name}</p>
-                    <p className="text-xs text-[#71717A] font-mono tabular-nums mt-0.5">
+                    <p className="text-sm font-semibold text-[var(--text-primary)] truncate">{pattern.name}</p>
+                    <p className="text-xs text-[var(--text-muted)] font-mono tabular-nums mt-0.5">
                       {pattern.bpm} BPM · {pattern.timeSignature} · {pattern.mode} pasos
                     </p>
                   </button>
@@ -847,14 +847,14 @@ export const DrumStudio: React.FC<DrumStudioProps> = ({
                     <button
                       type="button"
                       onClick={() => handleLoadSaved(pattern)}
-                      className="rounded-md border border-[#E4E0D8] bg-white px-2.5 py-1.5 text-xs font-medium text-[#18181B] hover:bg-[#F3F1EC]"
+                      className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]"
                     >
                       Abrir
                     </button>
                     <button
                       type="button"
                       onClick={() => onDeletePattern(pattern.id)}
-                      className="flex h-8 w-8 items-center justify-center rounded-md text-[#71717A] hover:text-[#C83E2B]"
+                      className="flex h-8 w-8 items-center justify-center rounded-md text-[var(--text-muted)] hover:text-[var(--accent)]"
                       aria-label={`Eliminar ${pattern.name}`}
                     >
                       <Trash2 className="h-3.5 w-3.5" />

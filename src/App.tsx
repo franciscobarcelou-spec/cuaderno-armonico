@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { BookMarked, Drum, FolderArchive, Guitar } from 'lucide-react';
+import { BookMarked, Drum, FolderArchive, Guitar, Moon, Sun } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   PatternSlot,
   SavedDrumPattern,
@@ -15,6 +16,7 @@ import { SongRegistry } from './components/SongRegistry';
 import { DrumStudio } from './components/DrumStudio';
 import { ExportDriveHub } from './components/ExportDriveHub';
 import { OfflineIndicator, PWAInstallButton } from './components/PWAControls';
+import { useTheme } from './hooks/useTheme';
 
 type AppTab = 'guitarra' | 'canciones' | 'bateria' | 'exportar';
 
@@ -44,6 +46,7 @@ function loadSavedDrums(): SavedDrumPattern[] {
 }
 
 export default function App() {
+  const { theme, toggleTheme } = useTheme();
   const [activeTab, setActiveTab] = useState<AppTab>('guitarra');
   const [selectedChordId, setSelectedChordId] = useState<string>('0-mayor');
 
@@ -80,7 +83,7 @@ export default function App() {
     setToast(message);
     window.setTimeout(() => {
       setToast((prev) => (prev === message ? null : prev));
-    }, 2800);
+    }, 2600);
   };
 
   const handleAddChordToPattern = (chordId: string) => {
@@ -113,7 +116,7 @@ export default function App() {
       setPatternRhythm(rhythmCode);
       setPatternBpm(STRUM_PATTERNS[rhythmCode].defaultBpm);
     }
-    showToast('Progresión cargada en el constructor de patrón');
+    showToast('Progresión cargada en el reproductor');
   };
 
   const handleSaveSong = (draft: Omit<SavedSong, 'id' | 'createdAt' | 'updatedAt'>) => {
@@ -127,7 +130,7 @@ export default function App() {
     setSongs((prev) => [created, ...prev]);
     setSongTitleDraft('');
     setActiveTab('canciones');
-    showToast(`"${created.title}" guardada en tu registro de canciones`);
+    showToast(`"${created.title}" guardada en Canciones`);
   };
 
   const handleUpdateSong = (updated: SavedSong) => {
@@ -214,25 +217,29 @@ export default function App() {
     { id: 'guitarra', label: 'Guitarra', icon: Guitar },
     { id: 'canciones', label: 'Canciones', icon: BookMarked },
     { id: 'bateria', label: 'Batería', icon: Drum },
-    { id: 'exportar', label: 'Exportar', icon: FolderArchive },
+    { id: 'exportar', label: 'Respaldo', icon: FolderArchive },
   ];
 
+  const hasFloatingPlayer = patternSlots.length > 0;
+
   return (
-    <div className="min-h-screen flex flex-col bg-[#FAF9F6] text-[#18181B]">
-      {/* Top Bar: Strict 3-zone contract */}
-      <header className="sticky top-0 z-30 h-[56px] md:h-[64px] border-b border-[#E4E0D8] bg-[#FAF9F6]/95 backdrop-blur-md">
-        <div className="mx-auto flex h-full max-w-7xl items-center justify-between gap-8 px-4 sm:px-6 lg:px-8">
-          {/* Zone 1: Single-line brand wordmark */}
+    <div className="min-h-screen flex flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)]">
+      {/* Minimal Studio Header */}
+      <header className="sticky top-0 z-30 h-14 md:h-16 border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)]/90 backdrop-blur-md pt-safe">
+        <div className="mx-auto flex h-full max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
           <button
             type="button"
             onClick={() => setActiveTab('guitarra')}
-            className="font-display text-lg font-semibold tracking-tight text-[#18181B] whitespace-nowrap shrink-0"
+            className="flex items-center gap-2.5 font-display text-base sm:text-lg font-semibold tracking-tight text-[var(--text-primary)] whitespace-nowrap shrink-0"
           >
-            Cuaderno Armónico
+            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[var(--accent)] font-sans text-xs font-bold text-white">
+              CA
+            </span>
+            <span>Cuaderno Armónico</span>
           </button>
 
-          {/* Zone 2: 4 clean single-line text nav links (Desktop) */}
-          <nav className="hidden md:flex items-center gap-7" aria-label="Navegación principal">
+          {/* Desktop Navigation */}
+          <nav className="hidden md:flex items-center gap-1.5" aria-label="Navegación principal">
             {navItems.map((item) => {
               const active = activeTab === item.id;
               return (
@@ -243,106 +250,112 @@ export default function App() {
                     setActiveTab(item.id);
                     window.scrollTo({ top: 0, behavior: 'smooth' });
                   }}
-                  className={`relative py-2 text-sm font-medium transition-colors whitespace-nowrap shrink-0 ${
-                    active ? 'text-[#18181B]' : 'text-[#52525B] hover:text-[#18181B]'
+                  className={`relative rounded-xl px-3.5 py-2 text-sm font-semibold transition-colors whitespace-nowrap shrink-0 ${
+                    active
+                      ? 'bg-[var(--accent-soft)] text-[var(--accent)]'
+                      : 'text-[var(--text-muted)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]'
                   }`}
                 >
                   {item.label}
-                  {active && (
-                    <span className="absolute inset-x-0 -bottom-[17px] h-[2px] bg-[#C83E2B]" />
-                  )}
                 </button>
               );
             })}
           </nav>
 
-          {/* Zone 3: Single primary contextual action */}
-          <div className="flex items-center shrink-0">
+          {/* Header Actions */}
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={toggleTheme}
+              className="flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] transition-colors"
+              aria-label={theme === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
+              title={theme === 'dark' ? 'Modo claro' : 'Dark Studio'}
+            >
+              {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+            </button>
             <PWAInstallButton variant="header" />
           </div>
         </div>
       </header>
 
-      {/* Main Content */}
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 pb-24 sm:px-6 sm:py-8 md:pb-12 lg:px-8 space-y-8">
-        {activeTab === 'guitarra' && (
-          <>
-            <PatternBuilderBar
-              slots={patternSlots}
-              rhythmCode={patternRhythm}
-              bpm={patternBpm}
-              songTitleDraft={songTitleDraft}
-              drumPatterns={drumPatterns}
-              onChangeSlots={setPatternSlots}
-              onChangeRhythm={setPatternRhythm}
-              onChangeBpm={setPatternBpm}
-              onChangeTitleDraft={setSongTitleDraft}
-              onSelectChord={setSelectedChordId}
-              onSaveSong={handleSaveSong}
-            />
+      {/* Main Content with Smooth Tab Transitions */}
+      <main
+        className={`mx-auto w-full max-w-7xl flex-1 px-3.5 py-4 sm:px-6 sm:py-6 lg:px-8 ${
+          hasFloatingPlayer ? 'pb-40 md:pb-28' : 'pb-24 md:pb-12'
+        }`}
+      >
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={activeTab}
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -4 }}
+            transition={{ duration: 0.16 }}
+          >
+            {activeTab === 'guitarra' && (
+              <GuitarExplorer
+                selectedChordId={selectedChordId}
+                onSelectChord={setSelectedChordId}
+                onAddChordToPattern={handleAddChordToPattern}
+                onLoadProgressionToPattern={handleLoadProgressionToPattern}
+              />
+            )}
 
-            <GuitarExplorer
-              selectedChordId={selectedChordId}
-              onSelectChord={setSelectedChordId}
-              onAddChordToPattern={handleAddChordToPattern}
-              onLoadProgressionToPattern={handleLoadProgressionToPattern}
-            />
-          </>
-        )}
+            {activeTab === 'canciones' && (
+              <SongRegistry
+                songs={songs}
+                drumPatterns={drumPatterns}
+                onUpdateSong={handleUpdateSong}
+                onDeleteSong={handleDeleteSong}
+                onDuplicateSong={handleDuplicateSong}
+                onEditInGuitar={handleEditInGuitar}
+                onGoToGuitar={() => setActiveTab('guitarra')}
+                onCreateStarterSong={handleCreateStarterSong}
+              />
+            )}
 
-        {activeTab === 'canciones' && (
-          <SongRegistry
-            songs={songs}
-            drumPatterns={drumPatterns}
-            onUpdateSong={handleUpdateSong}
-            onDeleteSong={handleDeleteSong}
-            onDuplicateSong={handleDuplicateSong}
-            onEditInGuitar={handleEditInGuitar}
-            onGoToGuitar={() => setActiveTab('guitarra')}
-            onCreateStarterSong={handleCreateStarterSong}
-          />
-        )}
+            {activeTab === 'bateria' && (
+              <DrumStudio
+                savedPatterns={drumPatterns}
+                onSavePattern={handleSaveDrumPattern}
+                onDeletePattern={handleDeleteDrumPattern}
+              />
+            )}
 
-        {activeTab === 'bateria' && (
-          <DrumStudio
-            savedPatterns={drumPatterns}
-            onSavePattern={handleSaveDrumPattern}
-            onDeletePattern={handleDeleteDrumPattern}
-          />
-        )}
-
-        {activeTab === 'exportar' && (
-          <ExportDriveHub
-            songs={songs}
-            drumPatterns={drumPatterns}
-            onImportBackup={handleImportBackup}
-          />
-        )}
+            {activeTab === 'exportar' && (
+              <ExportDriveHub
+                songs={songs}
+                drumPatterns={drumPatterns}
+                onImportBackup={handleImportBackup}
+                theme={theme}
+                onToggleTheme={toggleTheme}
+              />
+            )}
+          </motion.div>
+        </AnimatePresence>
       </main>
 
-      {/* Quiet Footer (Desktop) */}
-      <footer className="hidden md:block border-t border-[#E4E0D8] bg-[#FAF9F6]">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-5 text-xs text-[#71717A] lg:px-8">
-          <span>Cuaderno Armónico · Atlas de guitarra, canciones y ritmos de batería</span>
-          <button
-            type="button"
-            onClick={() => {
-              setActiveTab('exportar');
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            }}
-            className="font-medium text-[#18181B] hover:text-[#C83E2B] transition-colors"
-          >
-            Exportar ZIP y Google Drive para Firebase →
-          </button>
-        </div>
-      </footer>
+      {/* Persistent Floating Mini-Player + Bottom Sheet */}
+      <PatternBuilderBar
+        slots={patternSlots}
+        rhythmCode={patternRhythm}
+        bpm={patternBpm}
+        songTitleDraft={songTitleDraft}
+        drumPatterns={drumPatterns}
+        onChangeSlots={setPatternSlots}
+        onChangeRhythm={setPatternRhythm}
+        onChangeBpm={setPatternBpm}
+        onChangeTitleDraft={setSongTitleDraft}
+        onSelectChord={setSelectedChordId}
+        onSaveSong={handleSaveSong}
+      />
 
-      {/* Mobile Bottom Tab Bar (Thumb Zone, compact 56px height) */}
+      {/* Mobile Bottom Tab Bar */}
       <nav
         aria-label="Navegación móvil"
-        className="fixed bottom-0 left-0 right-0 z-40 border-t border-[#E4E0D8] bg-[#FAF9F6]/95 backdrop-blur-md md:hidden pb-safe"
+        className="fixed bottom-0 left-0 right-0 z-40 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)]/95 backdrop-blur-md md:hidden pb-safe"
       >
-        <div className="grid h-14 grid-cols-4 items-center">
+        <div className="grid h-14 grid-cols-4 items-center px-2">
           {navItems.map((item) => {
             const Icon = item.icon;
             const active = activeTab === item.id;
@@ -354,12 +367,19 @@ export default function App() {
                   setActiveTab(item.id);
                   window.scrollTo({ top: 0, behavior: 'smooth' });
                 }}
-                className={`flex flex-col items-center justify-center min-h-[44px] transition-colors ${
-                  active ? 'text-[#C83E2B]' : 'text-[#52525B]'
+                className={`relative flex flex-col items-center justify-center rounded-xl py-1.5 min-h-[46px] transition-colors ${
+                  active ? 'text-[var(--accent)]' : 'text-[var(--text-muted)]'
                 }`}
               >
+                {active && (
+                  <motion.span
+                    layoutId="mobile-tab-pill"
+                    className="absolute inset-x-1 inset-y-1 rounded-xl bg-[var(--accent-soft)] -z-10"
+                    transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+                  />
+                )}
                 <Icon className="h-5 w-5" />
-                <span className="mt-0.5 text-[10px] font-medium tracking-tight">{item.label}</span>
+                <span className="mt-0.5 text-[10px] font-semibold tracking-tight">{item.label}</span>
               </button>
             );
           })}
@@ -370,7 +390,7 @@ export default function App() {
       {toast && (
         <div
           role="status"
-          className="fixed bottom-20 right-4 z-50 rounded-lg bg-[#18181B] px-4 py-2.5 text-xs font-medium text-white shadow-lg md:bottom-6 md:right-6"
+          className="fixed top-16 left-1/2 -translate-x-1/2 z-50 rounded-full border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-4 py-2 text-xs font-semibold text-[var(--text-primary)] shadow-xl"
         >
           {toast}
         </div>

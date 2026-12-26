@@ -6,16 +6,16 @@
     <title>Cuaderno Armónico — Guitarra, Canciones y Batería</title>
     <meta
       name="description"
-      content="Aplicación web instalable (PWA) para explorar escalas y acordes de guitarra con audio, punteos y combinaciones afines, componer canciones, crear ritmos de batería y exportar a ZIP y Google Drive para Netlify."
+      content="Aplicación web instalable (PWA) para explorar escalas y acordes de guitarra con audio, punteos y combinaciones afines, componer canciones, crear ritmos de batería y respaldar en JSON o Google Drive."
     />
     <meta property="og:title" content="Cuaderno Armónico — Guitarra, Canciones y Batería" />
     <meta
       property="og:description"
-      content="Atlas gráfico de guitarra por escalas y acordes con audio, punteos armónicos, registro de canciones, secuenciador de batería y exportación ZIP/Drive para Netlify."
+      content="Atlas gráfico de guitarra por escalas y acordes con audio, punteos armónicos, registro de canciones con Modo Ensayo y secuenciador de batería."
     />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="theme-color" content="#18181B" />
+    <meta name="theme-color" content="#0E0F12" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -29,7 +29,7 @@
       rel="stylesheet"
     />
   </head>
-  <body class="bg-[#FAF9F6] text-[#18181B] antialiased selection:bg-[#C83E2B]/15 selection:text-[#18181B]">
+  <body class="bg-[var(--bg-canvas)] text-[var(--text-primary)] antialiased selection:bg-[var(--accent-soft)] selection:text-[var(--text-primary)]">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

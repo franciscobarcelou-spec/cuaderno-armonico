@@ -68,7 +68,7 @@ export const ChordDiagram: React.FC<ChordDiagramProps> = ({
           width={gridW + 2}
           height={4.5}
           rx={1}
-          fill="#18181B"
+          fill="var(--text-primary)"
         />
       ) : (
         <line
@@ -76,7 +76,7 @@ export const ChordDiagram: React.FC<ChordDiagramProps> = ({
           y1={topPad}
           x2={leftPad + gridW}
           y2={topPad}
-          stroke="#71717A"
+          stroke="var(--text-muted)"
           strokeWidth={1.5}
         />
       )}
@@ -103,7 +103,7 @@ export const ChordDiagram: React.FC<ChordDiagramProps> = ({
                 textAnchor="end"
                 fontSize={size === 'lg' ? 11 : size === 'md' ? 9 : 8}
                 fontFamily="IBM Plex Mono, monospace"
-                fill="#71717A"
+                fill="var(--text-muted)"
               >
                 {baseFret + row}
               </text>
@@ -153,7 +153,7 @@ export const ChordDiagram: React.FC<ChordDiagramProps> = ({
                 textAnchor="middle"
                 fontSize={size === 'lg' ? 13 : 10}
                 fontWeight={600}
-                fill="#71717A"
+                fill="var(--text-muted)"
               >
                 ×
               </text>
@@ -164,7 +164,7 @@ export const ChordDiagram: React.FC<ChordDiagramProps> = ({
                 cy={topPad - (size === 'lg' ? 14 : 10)}
                 r={size === 'lg' ? 5.2 : 3.8}
                 fill="none"
-                stroke={openIsRoot ? '#C83E2B' : '#18181B'}
+                stroke={openIsRoot ? 'var(--accent)' : 'var(--text-primary)'}
                 strokeWidth={openIsRoot ? 2.2 : 1.5}
               />
             )}
@@ -177,7 +177,7 @@ export const ChordDiagram: React.FC<ChordDiagramProps> = ({
               fontSize={size === 'lg' ? 11.5 : size === 'md' ? 9.5 : 8.5}
               fontFamily="IBM Plex Mono, monospace"
               fontWeight={500}
-              fill={isMuted ? '#A1A1AA' : '#52525B'}
+              fill={isMuted ? 'var(--string-metal)' : '#52525B'}
             >
               {label}
             </text>
@@ -202,7 +202,7 @@ export const ChordDiagram: React.FC<ChordDiagramProps> = ({
                   width={x2 - x1 + dotRadius * 1.6}
                   height={barH}
                   rx={barH / 2}
-                  fill="#18181B"
+                  fill="var(--text-primary)"
                 />
                 <text
                   x={x1}
@@ -210,7 +210,7 @@ export const ChordDiagram: React.FC<ChordDiagramProps> = ({
                   textAnchor="middle"
                   fontSize={size === 'lg' ? 10.5 : 8}
                   fontWeight={700}
-                  fill="#FFFFFF"
+                  fill="var(--bg-surface)"
                 >
                   {barre.finger}
                 </text>
@@ -250,8 +250,8 @@ export const ChordDiagram: React.FC<ChordDiagramProps> = ({
               cx={cx}
               cy={cy}
               r={dotRadius}
-              fill={isRoot ? '#C83E2B' : '#18181B'}
-              stroke={isCoveredByBarre && isRoot ? '#FAF9F6' : 'none'}
+              fill={isRoot ? 'var(--accent)' : 'var(--text-primary)'}
+              stroke={isCoveredByBarre && isRoot ? 'var(--bg-canvas)' : 'none'}
               strokeWidth={isCoveredByBarre && isRoot ? 1.5 : 0}
             />
             {finger && (
@@ -261,7 +261,7 @@ export const ChordDiagram: React.FC<ChordDiagramProps> = ({
                 textAnchor="middle"
                 fontSize={size === 'lg' ? 11 : size === 'md' ? 8.5 : 7}
                 fontWeight={700}
-                fill="#FFFFFF"
+                fill="var(--bg-surface)"
               >
                 {finger}
               </text>

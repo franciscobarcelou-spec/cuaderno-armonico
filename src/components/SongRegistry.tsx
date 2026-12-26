@@ -1,16 +1,15 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  ChevronDown,
-  ChevronUp,
   Copy,
   Drum,
-  Edit3,
   Guitar,
+  Maximize2,
   Music2,
   Play,
   Plus,
   Square,
   Trash2,
+  X,
 } from 'lucide-react';
 import { SavedDrumPattern, SavedSong } from '../types/music';
 import { STRUM_PATTERNS, getChordById } from '../data/guitarData';
@@ -32,7 +31,6 @@ interface SongRegistryProps {
 export const SongRegistry: React.FC<SongRegistryProps> = ({
   songs,
   drumPatterns,
-  onUpdateSong,
   onDeleteSong,
   onDuplicateSong,
   onEditInGuitar,
@@ -40,9 +38,10 @@ export const SongRegistry: React.FC<SongRegistryProps> = ({
   onCreateStarterSong,
 }) => {
   const [playingSongId, setPlayingSongId] = useState<string | null>(null);
-  const [activeSlotIdx, setActiveSlotIdx] = useState<number | null>(null);
-  const [expandedSongId, setExpandedSongId] = useState<string | null>(songs[0]?.id ?? null);
+  const [activeSlotIdx, setActiveSlotIdx] = useState<number>(0);
+  const [rehearsalSong, setRehearsalSong] = useState<SavedSong | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+
   const timersRef = useRef<number[]>([]);
   const isPlayingRef = useRef(false);
 
@@ -51,35 +50,23 @@ export const SongRegistry: React.FC<SongRegistryProps> = ({
     timersRef.current.forEach((id) => window.clearTimeout(id));
     timersRef.current = [];
     setPlayingSongId(null);
-    setActiveSlotIdx(null);
   };
 
   useEffect(() => {
     return () => stopPlayback();
   }, []);
 
-  const handleTogglePlay = (song: SavedSong) => {
-    if (playingSongId === song.id) {
-      stopPlayback();
-      return;
-    }
-    stopPlayback();
-    if (song.slots.length === 0) return;
-
-    isPlayingRef.current = true;
-    setPlayingSongId(song.id);
-    setExpandedSongId(song.id);
-
+  const playSongLoop = (song: SavedSong) => {
+    if (!isPlayingRef.current || song.slots.length === 0) return;
+    let offsetMs = 0;
     const beatMs = (60 / song.bpm) * 1000;
     const linkedDrum = song.linkedDrumId
       ? drumPatterns.find((d) => d.id === song.linkedDrumId)
       : undefined;
 
-    let offsetMs = 0;
     song.slots.forEach((slot, idx) => {
       const chord = getChordById(slot.chordId);
       const durationMs = slot.bars * 4 * beatMs;
-
       const t = window.setTimeout(() => {
         if (!isPlayingRef.current) return;
         setActiveSlotIdx(idx);
@@ -90,13 +77,13 @@ export const SongRegistry: React.FC<SongRegistryProps> = ({
           const totalSteps = Math.max(1, Math.round(slot.bars * stepsPerBar));
           const stepMs = (4 * beatMs) / stepsPerBar;
           for (let s = 0; s < totalSteps; s++) {
-            const gIdx = s % stepsPerBar;
+            const gridIdx = s % stepsPerBar;
             const dt = window.setTimeout(() => {
               if (!isPlayingRef.current) return;
               for (const row of DRUM_ROWS) {
-                const v = linkedDrum.grid[row.id]?.[gIdx] ?? 0;
-                if (v > 0) {
-                  audioEngine.playDrum(row.id, v === 2 ? 0.85 : 0.56, linkedDrum.otherSound);
+                const val = linkedDrum.grid[row.id]?.[gridIdx] ?? 0;
+                if (val > 0) {
+                  audioEngine.playDrum(row.id, val === 2 ? 0.85 : 0.55, linkedDrum.otherSound);
                 }
               }
             }, s * stepMs);
@@ -104,346 +91,349 @@ export const SongRegistry: React.FC<SongRegistryProps> = ({
           }
         }
       }, offsetMs);
-
       timersRef.current.push(t);
       offsetMs += durationMs;
     });
 
-    const endTimer = window.setTimeout(() => stopPlayback(), offsetMs);
-    timersRef.current.push(endTimer);
+    const endT = window.setTimeout(() => {
+      if (!isPlayingRef.current) return;
+      playSongLoop(song);
+    }, offsetMs);
+    timersRef.current.push(endT);
+  };
+
+  const handleTogglePlay = (song: SavedSong) => {
+    if (playingSongId === song.id) {
+      stopPlayback();
+      return;
+    }
+    stopPlayback();
+    isPlayingRef.current = true;
+    setPlayingSongId(song.id);
+    setActiveSlotIdx(0);
+    playSongLoop(song);
+  };
+
+  const openRehearsal = (song: SavedSong) => {
+    setRehearsalSong(song);
+    setActiveSlotIdx(0);
+  };
+
+  const closeRehearsal = () => {
+    stopPlayback();
+    setRehearsalSong(null);
   };
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-5">
       {/* Header */}
-      <div className="flex flex-col gap-4 border-b border-[#E4E0D8] pb-6 sm:flex-row sm:items-end sm:justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="text-xs font-medium text-[#71717A]">
-            Fase 2 · Registro de canciones creadas · {songs.length}{' '}
-            {songs.length === 1 ? 'canción guardada' : 'canciones guardadas'}
-          </p>
-          <h1 className="mt-1 font-display text-2xl font-semibold tracking-tight text-[#18181B] sm:text-3xl">
-            Tu repertorio de patrones y canciones
+          <h1 className="font-display text-2xl font-semibold text-[var(--text-primary)]">
+            Registro de Canciones
           </h1>
-          <p className="mt-1 text-sm text-[#52525B] max-w-2xl">
-            Cada patrón que armas en Guitarra queda archivado aquí con sus diagramas, rasgueo, tempo, notas y batería vinculada.
+          <p className="text-xs text-[var(--text-muted)]">
+            {songs.length === 0
+              ? 'Guarda tus progresiones desde Guitarra o crea una canción base.'
+              : `${songs.length} ${songs.length === 1 ? 'canción guardada' : 'canciones guardadas'}`}
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={onGoToGuitar}
-          className="inline-flex items-center gap-2 rounded-lg bg-[#18181B] px-4 py-2.5 text-sm font-medium text-white hover:bg-[#27272A] transition-colors whitespace-nowrap self-start sm:self-auto min-h-[44px]"
-        >
-          <Plus className="h-4 w-4" />
-          <span>Armar nuevo patrón</span>
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={onCreateStarterSong}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-2 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] min-h-[40px]"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            <span>Ejemplo base</span>
+          </button>
+          <button
+            type="button"
+            onClick={onGoToGuitar}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--accent)] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[var(--accent-hover)] min-h-[40px]"
+          >
+            <Guitar className="h-3.5 w-3.5" />
+            <span>Componer</span>
+          </button>
+        </div>
       </div>
 
       {/* Empty State */}
       {songs.length === 0 ? (
-        <div className="rounded-2xl border border-[#E4E0D8] bg-white p-10 text-center space-y-4">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-[#F3F1EC] text-[#18181B]">
-            <Music2 className="h-6 w-6" />
+        <div className="rounded-2xl border border-dashed border-[var(--border-strong)] bg-[var(--bg-surface)] p-8 text-center space-y-3">
+          <Music2 className="mx-auto h-8 w-8 text-[var(--text-muted)]" />
+          <div className="font-display text-lg font-semibold text-[var(--text-primary)]">
+            Tu cuaderno de canciones está vacío
           </div>
-          <div className="max-w-md mx-auto space-y-1.5">
-            <h2 className="font-display text-xl font-semibold text-[#18181B]">
-              Todavía no hay canciones registradas
-            </h2>
-            <p className="text-sm text-[#52525B]">
-              Elige acordes en la Fase 1 y pulsa &ldquo;Integrar al patrón&rdquo;, o crea una canción base de práctica para probar el reproductor y el cuaderno de diagramas.
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-            <button
-              type="button"
-              onClick={onGoToGuitar}
-              className="inline-flex items-center gap-2 rounded-lg bg-[#C83E2B] px-4 py-2.5 text-sm font-medium text-white hover:bg-[#B23322] transition-colors min-h-[44px]"
-            >
-              <Guitar className="h-4 w-4" />
-              <span>Ir al Atlas de Guitarra</span>
-            </button>
+          <p className="mx-auto max-w-md text-xs text-[var(--text-muted)]">
+            Arma una progresión en Guitarra o agrega una canción base para probar el nuevo Modo Ensayo.
+          </p>
+          <div className="pt-2 flex justify-center gap-2">
             <button
               type="button"
               onClick={onCreateStarterSong}
-              className="inline-flex items-center gap-2 rounded-lg border border-[#D6D1C7] bg-[#FAF9F6] px-4 py-2.5 text-sm font-medium text-[#18181B] hover:bg-[#F3F1EC] transition-colors min-h-[44px]"
+              className="rounded-xl bg-[var(--accent)] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[var(--accent-hover)]"
             >
-              <span>Crear canción base (Do – Sol – Lam – Fa)</span>
+              Crear progresión base
             </button>
           </div>
         </div>
       ) : (
-        <div className="space-y-4">
+        <div className="grid gap-4 md:grid-cols-2">
           {songs.map((song) => {
             const isPlaying = playingSongId === song.id;
-            const isExpanded = expandedSongId === song.id;
-            const strum = STRUM_PATTERNS[song.rhythmCode];
             const linkedDrum = song.linkedDrumId
               ? drumPatterns.find((d) => d.id === song.linkedDrumId)
               : undefined;
-            const totalBars = song.slots.reduce((acc, s) => acc + s.bars, 0);
-            const uniqueChordIds = Array.from(new Set(song.slots.map((s) => s.chordId)));
 
             return (
               <article
                 key={song.id}
-                className="rounded-xl border border-[#E4E0D8] bg-white overflow-hidden transition-shadow"
+                className="flex flex-col justify-between rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 sm:p-5 space-y-4"
               >
-                {/* Top Summary Bar */}
-                <div className="p-5 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-                  <div className="min-w-0 space-y-1">
-                    <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
-                      <h2 className="font-display text-xl font-semibold text-[#18181B]">
+                <div className="space-y-3">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <h2 className="font-display text-lg font-semibold text-[var(--text-primary)] truncate">
                         {song.title}
                       </h2>
-                      <span className="text-xs text-[#71717A]">
-                        {song.keyLabel} · {song.style}
-                      </span>
+                      <p className="mt-0.5 font-mono text-[11px] text-[var(--text-muted)]">
+                        {song.keyLabel} · {song.bpm} BPM · Rasgueo {song.rhythmCode} ({STRUM_PATTERNS[song.rhythmCode]?.name})
+                      </p>
                     </div>
-                    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[#52525B] tabular-nums">
-                      <span className="font-mono font-medium text-[#18181B]">
-                        {song.bpm} BPM
+                    {linkedDrum && (
+                      <span className="inline-flex items-center gap-1 rounded-lg bg-[var(--amber-soft)] px-2 py-1 text-[10px] font-semibold text-[var(--amber)] shrink-0">
+                        <Drum className="h-3 w-3" />
+                        <span>{linkedDrum.name}</span>
                       </span>
-                      <span aria-hidden="true">·</span>
-                      <span>
-                        Rasgueo {strum.code} ({strum.name})
-                      </span>
-                      <span aria-hidden="true">·</span>
-                      <span>{totalBars} compases</span>
-                      {linkedDrum && (
-                        <>
-                          <span aria-hidden="true">·</span>
-                          <span className="inline-flex items-center gap-1 text-[#C83E2B] font-medium">
-                            <Drum className="h-3.5 w-3.5" />
-                            {linkedDrum.name}
-                          </span>
-                        </>
-                      )}
-                    </div>
+                    )}
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-2 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => handleTogglePlay(song)}
-                      className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-medium text-white transition-colors whitespace-nowrap min-h-[40px] ${
-                        isPlaying
-                          ? 'bg-[#C83E2B] hover:bg-[#B23322]'
-                          : 'bg-[#18181B] hover:bg-[#27272A]'
-                      }`}
-                    >
-                      {isPlaying ? <Square className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
-                      <span>{isPlaying ? 'Detener' : 'Reproducir'}</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => onEditInGuitar(song)}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#E4E0D8] bg-[#FAF9F6] px-3 py-2 text-xs font-medium text-[#18181B] hover:bg-[#F3F1EC] whitespace-nowrap min-h-[40px]"
-                    >
-                      <Edit3 className="h-3.5 w-3.5" />
-                      <span>Editar patrón</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => onDuplicateSong(song)}
-                      className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[#E4E0D8] bg-white text-[#52525B] hover:text-[#18181B]"
-                      title="Duplicar canción"
-                    >
-                      <Copy className="h-4 w-4" />
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => setConfirmDeleteId(confirmDeleteId === song.id ? null : song.id)}
-                      className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[#E4E0D8] bg-white text-[#71717A] hover:text-[#C83E2B]"
-                      title="Eliminar canción"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => setExpandedSongId(isExpanded ? null : song.id)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-[#E4E0D8] bg-white px-3 py-2 text-xs font-medium text-[#3F3F46] hover:bg-[#F3F1EC] min-h-[40px]"
-                    >
-                      <span>{isExpanded ? 'Ocultar' : 'Diagramas y notas'}</span>
-                      {isExpanded ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
-                    </button>
-                  </div>
-                </div>
-
-                {/* Inline Delete Confirmation */}
-                {confirmDeleteId === song.id && (
-                  <div className="flex flex-wrap items-center justify-between gap-3 border-t border-red-200 bg-red-50 px-5 py-3 text-xs">
-                    <p className="text-red-900 font-medium">
-                      ¿Eliminar &ldquo;{song.title}&rdquo; de tu registro local?
-                    </p>
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setConfirmDeleteId(null)}
-                        className="rounded-md border border-red-200 bg-white px-3 py-1.5 font-medium text-[#3F3F46]"
-                      >
-                        Cancelar
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (playingSongId === song.id) stopPlayback();
-                          onDeleteSong(song.id);
-                          setConfirmDeleteId(null);
-                        }}
-                        className="rounded-md bg-[#C83E2B] px-3 py-1.5 font-medium text-white"
-                      >
-                        Sí, eliminar
-                      </button>
-                    </div>
-                  </div>
-                )}
-
-                {/* Sequence Strip (Always visible) */}
-                <div className="border-t border-[#EFECE4] bg-[#FAF9F6] px-5 py-3.5">
-                  <div className="flex flex-wrap items-center gap-2">
+                  {/* Chord Sequence Chips */}
+                  <div className="flex flex-wrap gap-1.5">
                     {song.slots.map((slot, idx) => {
                       const chord = getChordById(slot.chordId);
-                      const isCurrent = isPlaying && activeSlotIdx === idx;
+                      const highlighted = isPlaying && activeSlotIdx === idx;
                       return (
                         <button
                           key={slot.uid}
                           type="button"
-                          onClick={() => audioEngine.strumChord(chord.frets, 'down', 0.025, 1.6, 0.78)}
-                          className={`rounded-lg border px-3 py-1.5 text-left transition-all ${
-                            isCurrent
-                              ? 'border-[#C83E2B] bg-[#C83E2B] text-white'
-                              : 'border-[#E4E0D8] bg-white text-[#18181B] hover:border-[#18181B]'
+                          onClick={() => audioEngine.strumChord(chord.frets)}
+                          className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 font-mono text-xs font-semibold transition-all ${
+                            highlighted
+                              ? 'border-[var(--accent)] bg-[var(--accent)] text-white scale-105'
+                              : 'border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-primary)] hover:border-[var(--border-strong)]'
                           }`}
                         >
-                          <span className="font-mono text-sm font-semibold">{chord.shortName}</span>
-                          <span
-                            className={`ml-1.5 font-mono text-[10px] ${
-                              isCurrent ? 'text-white/85' : 'text-[#71717A]'
-                            }`}
-                          >
-                            {slot.bars === 0.5 ? '½c' : `${slot.bars}c`}
-                          </span>
+                          <span>{chord.shortName}</span>
+                          {slot.bars > 1 && (
+                            <span className="text-[10px] opacity-70">{slot.bars}c</span>
+                          )}
                         </button>
                       );
                     })}
                   </div>
+
+                  {song.notes && (
+                    <p className="text-xs text-[var(--text-muted)] line-clamp-2 leading-relaxed">
+                      {song.notes}
+                    </p>
+                  )}
                 </div>
 
-                {/* Expanded Sheet: Chord Diagrams + Editable Notes + Drum Binding */}
-                {isExpanded && (
-                  <div className="border-t border-[#E4E0D8] p-5 space-y-5">
-                    <div>
-                      <h3 className="text-xs font-semibold text-[#52525B] mb-3">
-                        Acordes utilizados en esta canción (pulsa cualquiera para escucharlo)
-                      </h3>
-                      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 md:grid-cols-6">
-                        {uniqueChordIds.map((cid) => {
-                          const c = getChordById(cid);
-                          return (
-                            <button
-                              key={cid}
-                              type="button"
-                              onClick={() => audioEngine.strumChord(c.frets, 'down', 0.025, 1.7, 0.8)}
-                              className="flex flex-col items-center rounded-xl border border-[#E4E0D8] bg-[#FAF9F6] p-2.5 hover:border-[#18181B] transition-colors"
-                            >
-                              <span className="font-mono text-xs font-semibold text-[#18181B]">
-                                {c.shortName}
-                              </span>
-                              <span className="text-[10px] text-[#71717A] mb-1">
-                                {c.notes.join(' · ')}
-                              </span>
-                              <ChordDiagram
-                                frets={c.frets}
-                                fingers={c.fingers}
-                                root={c.root}
-                                baseFret={c.baseFret}
-                                barre={c.barre}
-                                size="sm"
-                              />
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
+                {/* Card Actions */}
+                <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[var(--border-subtle)]">
+                  <button
+                    type="button"
+                    onClick={() => openRehearsal(song)}
+                    className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-[var(--accent)] px-3 py-2.5 text-xs font-semibold text-white hover:bg-[var(--accent-hover)] min-h-[42px]"
+                  >
+                    <Maximize2 className="h-3.5 w-3.5" />
+                    <span>Modo Ensayo</span>
+                  </button>
 
-                    <div className="grid grid-cols-1 gap-4 md:grid-cols-3 pt-2 border-t border-[#EFECE4]">
-                      <div className="md:col-span-2">
-                        <label className="block text-xs font-medium text-[#52525B] mb-1.5">
-                          Notas de interpretación, letra o estructura
-                        </label>
-                        <textarea
-                          rows={3}
-                          value={song.notes}
-                          onChange={(e) =>
-                            onUpdateSong({
-                              ...song,
-                              notes: e.target.value,
-                              updatedAt: new Date().toISOString(),
-                            })
-                          }
-                          placeholder="Escribe aquí la letra, indicaciones de dinámica o punteos..."
-                          className="w-full rounded-lg border border-[#E4E0D8] bg-[#FAF9F6] px-3 py-2 text-sm text-[#18181B] focus:border-[#18181B] focus:bg-white focus:outline-none"
-                        />
-                      </div>
+                  <button
+                    type="button"
+                    onClick={() => handleTogglePlay(song)}
+                    className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-3 py-2.5 text-xs font-semibold text-[var(--text-primary)] min-h-[42px]"
+                    aria-label={isPlaying ? 'Detener' : 'Reproducir'}
+                  >
+                    {isPlaying ? <Square className="h-3.5 w-3.5 fill-current" /> : <Play className="h-3.5 w-3.5 fill-current" />}
+                  </button>
 
-                      <div className="space-y-3">
-                        <div>
-                          <label className="block text-xs font-medium text-[#52525B] mb-1.5">
-                            Batería de acompañamiento
-                          </label>
-                          <select
-                            value={song.linkedDrumId ?? ''}
-                            onChange={(e) =>
-                              onUpdateSong({
-                                ...song,
-                                linkedDrumId: e.target.value || undefined,
-                                updatedAt: new Date().toISOString(),
-                              })
-                            }
-                            className="w-full rounded-lg border border-[#E4E0D8] bg-[#FAF9F6] px-3 py-2 text-sm text-[#18181B] focus:border-[#18181B] focus:outline-none"
-                          >
-                            <option value="">Sin batería</option>
-                            {drumPatterns.map((dp) => (
-                              <option key={dp.id} value={dp.id}>
-                                {dp.name} ({dp.mode} pasos)
-                              </option>
-                            ))}
-                          </select>
-                        </div>
+                  <button
+                    type="button"
+                    onClick={() => onEditInGuitar(song)}
+                    className="inline-flex items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-chip)] min-h-[42px]"
+                    title="Editar en Guitarra"
+                  >
+                    Editar
+                  </button>
 
-                        <div>
-                          <label className="block text-xs font-medium text-[#52525B] mb-1">
-                            Tempo de reproducción: <span className="font-mono font-semibold text-[#18181B]">{song.bpm} BPM</span>
-                          </label>
-                          <input
-                            type="range"
-                            min={50}
-                            max={160}
-                            value={song.bpm}
-                            onChange={(e) =>
-                              onUpdateSong({
-                                ...song,
-                                bpm: Number(e.target.value),
-                                updatedAt: new Date().toISOString(),
-                              })
-                            }
-                            className="w-full accent-[#C83E2B]"
-                          />
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                )}
+                  <button
+                    type="button"
+                    onClick={() => onDuplicateSong(song)}
+                    className="flex h-[42px] w-[42px] items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                    title="Duplicar"
+                    aria-label="Duplicar canción"
+                  >
+                    <Copy className="h-3.5 w-3.5" />
+                  </button>
+
+                  {confirmDeleteId === song.id ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (isPlaying) stopPlayback();
+                        onDeleteSong(song.id);
+                        setConfirmDeleteId(null);
+                      }}
+                      className="rounded-xl bg-red-600 px-3 py-2 text-xs font-semibold text-white min-h-[42px]"
+                    >
+                      Confirmar
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDeleteId(song.id)}
+                      className="flex h-[42px] w-[42px] items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-muted)] hover:text-red-400"
+                      title="Eliminar"
+                      aria-label="Eliminar canción"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </div>
               </article>
             );
           })}
         </div>
       )}
+
+      {/* FULL-SCREEN MODO ENSAYO MODAL */}
+      {rehearsalSong && (() => {
+        const currentSlot = rehearsalSong.slots[activeSlotIdx] ?? rehearsalSong.slots[0];
+        const nextSlot = rehearsalSong.slots[(activeSlotIdx + 1) % rehearsalSong.slots.length];
+        const currentChord = currentSlot ? getChordById(currentSlot.chordId) : null;
+        const nextChord = nextSlot ? getChordById(nextSlot.chordId) : null;
+        const isPlaying = playingSongId === rehearsalSong.id;
+
+        return (
+          <div
+            className="fixed inset-0 z-[70] flex flex-col justify-between bg-[var(--bg-canvas)] p-4 sm:p-8 pt-safe pb-safe overflow-y-auto"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Modo Ensayo"
+          >
+            {/* Top Bar */}
+            <div className="mx-auto flex w-full max-w-3xl items-center justify-between gap-4">
+              <div>
+                <div className="font-mono text-[11px] font-semibold uppercase tracking-widest text-[var(--accent)]">
+                  Modo Ensayo
+                </div>
+                <h2 className="font-display text-xl sm:text-2xl font-semibold text-[var(--text-primary)]">
+                  {rehearsalSong.title}
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={closeRehearsal}
+                className="flex h-11 w-11 items-center justify-center rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]"
+                aria-label="Salir del Modo Ensayo"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            {/* Center Stage */}
+            <div className="mx-auto my-6 flex w-full max-w-3xl flex-col items-center gap-5 text-center">
+              {currentChord && (
+                <>
+                  <div>
+                    <div className="font-mono text-xs uppercase tracking-wider text-[var(--text-muted)]">
+                      Acorde actual ({activeSlotIdx + 1}/{rehearsalSong.slots.length})
+                    </div>
+                    <div className="mt-1 font-mono text-6xl sm:text-7xl font-bold tracking-tight text-[var(--accent)]">
+                      {currentChord.shortName}
+                    </div>
+                    {nextChord && rehearsalSong.slots.length > 1 && (
+                      <div className="mt-2 font-mono text-sm text-[var(--text-muted)]">
+                        Siguiente:{' '}
+                        <span className="font-bold text-[var(--text-primary)]">{nextChord.shortName}</span>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-8 py-5">
+                    <ChordDiagram
+                      frets={currentChord.frets}
+                      fingers={currentChord.fingers}
+                      root={currentChord.root}
+                      baseFret={currentChord.baseFret}
+                      barre={currentChord.barre}
+                      size="lg"
+                      interactiveStrings
+                    />
+                  </div>
+                </>
+              )}
+
+              {/* Clickable sequence strip */}
+              <div className="flex flex-wrap justify-center gap-2">
+                {rehearsalSong.slots.map((slot, idx) => {
+                  const ch = getChordById(slot.chordId);
+                  const active = idx === activeSlotIdx;
+                  return (
+                    <button
+                      key={slot.uid}
+                      type="button"
+                      onClick={() => {
+                        setActiveSlotIdx(idx);
+                        audioEngine.strumChord(ch.frets);
+                      }}
+                      className={`rounded-xl border px-3.5 py-2 font-mono text-sm font-bold transition-all ${
+                        active
+                          ? 'border-[var(--accent)] bg-[var(--accent)] text-white'
+                          : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)]'
+                      }`}
+                    >
+                      {ch.shortName}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {rehearsalSong.notes && (
+                <div className="w-full max-w-xl rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 text-sm text-[var(--text-muted)] leading-relaxed">
+                  {rehearsalSong.notes}
+                </div>
+              )}
+            </div>
+
+            {/* Bottom Giant Transport */}
+            <div className="mx-auto flex w-full max-w-xl items-center gap-3">
+              <button
+                type="button"
+                onClick={() => handleTogglePlay(rehearsalSong)}
+                className="flex-1 inline-flex items-center justify-center gap-2.5 rounded-2xl bg-[var(--accent)] py-4 text-base font-bold text-white hover:bg-[var(--accent-hover)] transition-colors shadow-lg"
+              >
+                {isPlaying ? (
+                  <>
+                    <Square className="h-5 w-5 fill-current" />
+                    <span>Detener ({rehearsalSong.bpm} BPM)</span>
+                  </>
+                ) : (
+                  <>
+                    <Play className="h-5 w-5 fill-current" />
+                    <span>Reproducir ({rehearsalSong.bpm} BPM)</span>
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 };
