@@ -2,13 +2,18 @@ import { useEffect, useState } from 'react';
 import { BookMarked, Drum, FolderArchive, Guitar, Moon, Sun } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
+  AccidentalPreference,
+  NotationSystem,
   PatternSlot,
   SavedDrumPattern,
   SavedSong,
   StrumPatternCode,
   StudioBackupPayload,
+  TuningId,
 } from './types/music';
 import { STRUM_PATTERNS, getChordById } from './data/guitarData';
+import { getChordDisplayShortName } from './lib/musicTheory';
+import { audioEngine } from './lib/audioEngine';
 import { createDefaultDrumPattern } from './data/drumData';
 import { GuitarExplorer } from './components/GuitarExplorer';
 import { PatternBuilderBar } from './components/PatternBuilderBar';
@@ -22,6 +27,8 @@ type AppTab = 'guitarra' | 'canciones' | 'bateria' | 'exportar';
 
 const STORAGE_SONGS_KEY = 'cuaderno_armonico_songs_v1';
 const STORAGE_DRUMS_KEY = 'cuaderno_armonico_drums_v1';
+const STORAGE_NOTATION_KEY = 'cuaderno_armonico_notation_v1';
+const STORAGE_TUNING_KEY = 'cuaderno_armonico_tuning_v1';
 
 function loadSavedSongs(): SavedSong[] {
   try {
@@ -45,10 +52,32 @@ function loadSavedDrums(): SavedDrumPattern[] {
   }
 }
 
+function loadSavedNotation(): NotationSystem {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_NOTATION_KEY);
+    return raw === 'american' ? 'american' : 'spanish';
+  } catch {
+    return 'spanish';
+  }
+}
+
+function loadSavedTuning(): TuningId {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_TUNING_KEY);
+    const valid: TuningId[] = ['standard', 'drop_d', 'eb_standard', 'd_standard', 'dadgad', 'open_g', 'open_d'];
+    return raw && valid.includes(raw as TuningId) ? (raw as TuningId) : 'standard';
+  } catch {
+    return 'standard';
+  }
+}
+
 export default function App() {
   const { theme, toggleTheme } = useTheme();
   const [activeTab, setActiveTab] = useState<AppTab>('guitarra');
   const [selectedChordId, setSelectedChordId] = useState<string>('0-mayor');
+  const [notation, setNotation] = useState<NotationSystem>(() => loadSavedNotation());
+  const [accidentalPref, setAccidentalPref] = useState<AccidentalPreference>('auto');
+  const [tuningId, setTuningId] = useState<TuningId>(() => loadSavedTuning());
 
   // Pattern Builder state
   const [patternSlots, setPatternSlots] = useState<PatternSlot[]>([]);
@@ -62,6 +91,23 @@ export default function App() {
 
   // Subtle ephemeral feedback banner
   const [toast, setToast] = useState<string | null>(null);
+
+  useEffect(() => {
+    audioEngine.setTuning(tuningId);
+    try {
+      window.localStorage.setItem(STORAGE_TUNING_KEY, tuningId);
+    } catch {
+      // ignore
+    }
+  }, [tuningId]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_NOTATION_KEY, notation);
+    } catch {
+      // ignore
+    }
+  }, [notation]);
 
   useEffect(() => {
     try {
@@ -96,7 +142,7 @@ export default function App() {
         bars: 1,
       },
     ]);
-    showToast(`${chord.shortName} agregado al patrón`);
+    showToast(`${getChordDisplayShortName(chord, notation, accidentalPref)} agregado al patrón`);
   };
 
   const handleLoadProgressionToPattern = (
@@ -266,6 +312,15 @@ export default function App() {
           <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
+              onClick={() => setNotation((prev) => (prev === 'spanish' ? 'american' : 'spanish'))}
+              className="flex h-9 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 font-mono text-[11px] font-bold text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] transition-colors"
+              aria-label="Cambiar notación musical"
+              title={notation === 'spanish' ? 'Cambiar a cifrado americano (C D E)' : 'Cambiar a notación española (Do Re Mi)'}
+            >
+              {notation === 'spanish' ? 'Do·Re' : 'C·D'}
+            </button>
+            <button
+              type="button"
               onClick={toggleTheme}
               className="flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] transition-colors"
               aria-label={theme === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
@@ -295,6 +350,12 @@ export default function App() {
             {activeTab === 'guitarra' && (
               <GuitarExplorer
                 selectedChordId={selectedChordId}
+                notation={notation}
+                accidentalPref={accidentalPref}
+                tuningId={tuningId}
+                onChangeNotation={setNotation}
+                onChangeAccidentalPref={setAccidentalPref}
+                onChangeTuningId={setTuningId}
                 onSelectChord={setSelectedChordId}
                 onAddChordToPattern={handleAddChordToPattern}
                 onLoadProgressionToPattern={handleLoadProgressionToPattern}
@@ -305,6 +366,9 @@ export default function App() {
               <SongRegistry
                 songs={songs}
                 drumPatterns={drumPatterns}
+                notation={notation}
+                accidentalPref={accidentalPref}
+                tuningId={tuningId}
                 onUpdateSong={handleUpdateSong}
                 onDeleteSong={handleDeleteSong}
                 onDuplicateSong={handleDuplicateSong}
@@ -342,6 +406,9 @@ export default function App() {
         bpm={patternBpm}
         songTitleDraft={songTitleDraft}
         drumPatterns={drumPatterns}
+        notation={notation}
+        accidentalPref={accidentalPref}
+        tuningId={tuningId}
         onChangeSlots={setPatternSlots}
         onChangeRhythm={setPatternRhythm}
         onChangeBpm={setPatternBpm}

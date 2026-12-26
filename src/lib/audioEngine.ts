@@ -1,4 +1,5 @@
-import { DrumInstrumentId, StrumPatternCode } from '../types/music';
+import { DrumInstrumentId, StrumPatternCode, TuningId } from '../types/music';
+import { getTuningById } from './musicTheory';
 
 // Standard guitar tuning MIDI numbers: E2, A2, D3, G3, B3, E4
 export const OPEN_STRING_MIDI = [40, 45, 50, 55, 59, 64] as const;
@@ -11,6 +12,15 @@ class MusicAudioEngine {
   private ctx: AudioContext | null = null;
   private noiseBuffer: AudioBuffer | null = null;
   private activeHiHatOpenGain: GainNode | null = null;
+  private activeTuningMidi: readonly [number, number, number, number, number, number] = OPEN_STRING_MIDI;
+
+  public setTuning(tuningId: TuningId): void {
+    this.activeTuningMidi = getTuningById(tuningId).midi;
+  }
+
+  public getTuningMidi(): readonly [number, number, number, number, number, number] {
+    return this.activeTuningMidi;
+  }
 
   private ensureContext(): AudioContext {
     if (!this.ctx) {
@@ -45,11 +55,13 @@ class MusicAudioEngine {
     fret: number,
     delaySec = 0,
     durationSec = 1.9,
-    velocity = 0.72
+    velocity = 0.72,
+    tuningMidi?: readonly [number, number, number, number, number, number]
   ): void {
     const ctx = this.ensureContext();
     const now = ctx.currentTime + delaySec;
-    const midi = OPEN_STRING_MIDI[stringIdx] + fret;
+    const midiBase = tuningMidi ?? this.activeTuningMidi;
+    const midi = midiBase[stringIdx] + fret;
     const freq = midiToFreq(midi);
 
     // Master envelope for this string

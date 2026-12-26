@@ -12,8 +12,17 @@ import {
   X,
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
-import { PatternSlot, SavedDrumPattern, SavedSong, StrumPatternCode } from '../types/music';
-import { STRUM_PATTERNS, getChordById } from '../data/guitarData';
+import {
+  AccidentalPreference,
+  NotationSystem,
+  PatternSlot,
+  SavedDrumPattern,
+  SavedSong,
+  StrumPatternCode,
+  TuningId,
+} from '../types/music';
+import { STRUM_PATTERNS, getChordById, getChordVoicings } from '../data/guitarData';
+import { getChordDisplayShortName } from '../lib/musicTheory';
 import { getSuggestedKeyLabel } from '../lib/harmonyEngine';
 import { audioEngine } from '../lib/audioEngine';
 import { DRUM_ROWS } from '../data/drumData';
@@ -24,6 +33,9 @@ interface PatternBuilderBarProps {
   bpm: number;
   songTitleDraft: string;
   drumPatterns: SavedDrumPattern[];
+  notation: NotationSystem;
+  accidentalPref: AccidentalPreference;
+  tuningId: TuningId;
   onChangeSlots: (slots: PatternSlot[]) => void;
   onChangeRhythm: (r: StrumPatternCode) => void;
   onChangeBpm: (bpm: number) => void;
@@ -38,6 +50,9 @@ export const PatternBuilderBar: React.FC<PatternBuilderBarProps> = ({
   bpm,
   songTitleDraft,
   drumPatterns,
+  notation,
+  accidentalPref,
+  tuningId,
   onChangeSlots,
   onChangeRhythm,
   onChangeBpm,
@@ -87,13 +102,15 @@ export const PatternBuilderBar: React.FC<PatternBuilderBarProps> = ({
 
     slots.forEach((slot, idx) => {
       const chord = getChordById(slot.chordId);
+      const vs = getChordVoicings(chord, tuningId);
+      const fretsToPlay = vs[0]?.frets ?? chord.frets;
       const durationMs = slot.bars * 4 * beatMs;
 
       const t = window.setTimeout(() => {
         if (!isPlayingRef.current) return;
         setActiveSlotIdx(idx);
         onSelectChord(slot.chordId);
-        audioEngine.playStrumBar(chord.frets, rhythmCode, bpm, slot.bars);
+        audioEngine.playStrumBar(fretsToPlay, rhythmCode, bpm, slot.bars);
 
         if (activeDrum) {
           const stepsPerBar = activeDrum.mode === '16' ? 16 : 12;
@@ -164,10 +181,11 @@ export const PatternBuilderBar: React.FC<PatternBuilderBarProps> = ({
   const handleConfirmSave = (e: React.FormEvent) => {
     e.preventDefault();
     if (slots.length === 0) return;
-    const title = songTitleDraft.trim() || `Patrón en ${getSuggestedKeyLabel(slots.map((s) => s.chordId))}`;
+    const suggestedKey = getSuggestedKeyLabel(slots.map((s) => s.chordId), notation);
+    const title = songTitleDraft.trim() || `Patrón en ${suggestedKey}`;
     onSaveSong({
       title,
-      keyLabel: getSuggestedKeyLabel(slots.map((s) => s.chordId)),
+      keyLabel: suggestedKey,
       style: songStyle.trim() || 'Acústico',
       bpm,
       rhythmCode,
@@ -183,10 +201,12 @@ export const PatternBuilderBar: React.FC<PatternBuilderBarProps> = ({
   if (slots.length === 0) return null;
 
   const totalBars = slots.reduce((sum, s) => sum + s.bars, 0);
-  const previewNames = slots.map((s) => getChordById(s.chordId).shortName).join(' → ');
+  const previewNames = slots
+    .map((s) => getChordDisplayShortName(getChordById(s.chordId), notation, accidentalPref))
+    .join(' → ');
   const activeChordName =
     activeSlotIdx !== null && slots[activeSlotIdx]
-      ? getChordById(slots[activeSlotIdx].chordId).shortName
+      ? getChordDisplayShortName(getChordById(slots[activeSlotIdx].chordId), notation, accidentalPref)
       : null;
 
   return (
@@ -307,11 +327,12 @@ export const PatternBuilderBar: React.FC<PatternBuilderBarProps> = ({
                         type="button"
                         onClick={() => {
                           onSelectChord(slot.chordId);
-                          audioEngine.strumChord(chord.frets);
+                          const vs = getChordVoicings(chord, tuningId);
+                          audioEngine.strumChord(vs[0]?.frets ?? chord.frets);
                         }}
                         className="px-1.5 font-mono text-sm font-semibold text-[var(--text-primary)]"
                       >
-                        {chord.shortName}
+                        {getChordDisplayShortName(chord, notation, accidentalPref)}
                       </button>
 
                       <button

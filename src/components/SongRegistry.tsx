@@ -11,8 +11,15 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import { SavedDrumPattern, SavedSong } from '../types/music';
-import { STRUM_PATTERNS, getChordById } from '../data/guitarData';
+import {
+  AccidentalPreference,
+  NotationSystem,
+  SavedDrumPattern,
+  SavedSong,
+  TuningId,
+} from '../types/music';
+import { STRUM_PATTERNS, getChordById, getChordVoicings } from '../data/guitarData';
+import { getChordDisplayShortName } from '../lib/musicTheory';
 import { DRUM_ROWS } from '../data/drumData';
 import { audioEngine } from '../lib/audioEngine';
 import { ChordDiagram } from './ChordDiagram';
@@ -20,6 +27,9 @@ import { ChordDiagram } from './ChordDiagram';
 interface SongRegistryProps {
   songs: SavedSong[];
   drumPatterns: SavedDrumPattern[];
+  notation: NotationSystem;
+  accidentalPref: AccidentalPreference;
+  tuningId: TuningId;
   onUpdateSong: (song: SavedSong) => void;
   onDeleteSong: (songId: string) => void;
   onDuplicateSong: (song: SavedSong) => void;
@@ -31,6 +41,9 @@ interface SongRegistryProps {
 export const SongRegistry: React.FC<SongRegistryProps> = ({
   songs,
   drumPatterns,
+  notation,
+  accidentalPref,
+  tuningId,
   onDeleteSong,
   onDuplicateSong,
   onEditInGuitar,
@@ -66,11 +79,13 @@ export const SongRegistry: React.FC<SongRegistryProps> = ({
 
     song.slots.forEach((slot, idx) => {
       const chord = getChordById(slot.chordId);
+      const vs = getChordVoicings(chord, tuningId);
+      const fretsToPlay = vs[0]?.frets ?? chord.frets;
       const durationMs = slot.bars * 4 * beatMs;
       const t = window.setTimeout(() => {
         if (!isPlayingRef.current) return;
         setActiveSlotIdx(idx);
-        audioEngine.playStrumBar(chord.frets, song.rhythmCode, song.bpm, slot.bars);
+        audioEngine.playStrumBar(fretsToPlay, song.rhythmCode, song.bpm, slot.bars);
 
         if (linkedDrum) {
           const stepsPerBar = linkedDrum.mode === '16' ? 16 : 12;
@@ -214,19 +229,20 @@ export const SongRegistry: React.FC<SongRegistryProps> = ({
                   <div className="flex flex-wrap gap-1.5">
                     {song.slots.map((slot, idx) => {
                       const chord = getChordById(slot.chordId);
+                      const vs = getChordVoicings(chord, tuningId);
                       const highlighted = isPlaying && activeSlotIdx === idx;
                       return (
                         <button
                           key={slot.uid}
                           type="button"
-                          onClick={() => audioEngine.strumChord(chord.frets)}
+                          onClick={() => audioEngine.strumChord(vs[0]?.frets ?? chord.frets)}
                           className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 font-mono text-xs font-semibold transition-all ${
                             highlighted
                               ? 'border-[var(--accent)] bg-[var(--accent)] text-white scale-105'
                               : 'border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-primary)] hover:border-[var(--border-strong)]'
                           }`}
                         >
-                          <span>{chord.shortName}</span>
+                          <span>{getChordDisplayShortName(chord, notation, accidentalPref)}</span>
                           {slot.bars > 1 && (
                             <span className="text-[10px] opacity-70">{slot.bars}c</span>
                           )}
@@ -317,6 +333,7 @@ export const SongRegistry: React.FC<SongRegistryProps> = ({
         const nextSlot = rehearsalSong.slots[(activeSlotIdx + 1) % rehearsalSong.slots.length];
         const currentChord = currentSlot ? getChordById(currentSlot.chordId) : null;
         const nextChord = nextSlot ? getChordById(nextSlot.chordId) : null;
+        const currentVoicing = currentChord ? getChordVoicings(currentChord, tuningId)[0] : null;
         const isPlaying = playingSongId === rehearsalSong.id;
 
         return (
@@ -355,23 +372,26 @@ export const SongRegistry: React.FC<SongRegistryProps> = ({
                       Acorde actual ({activeSlotIdx + 1}/{rehearsalSong.slots.length})
                     </div>
                     <div className="mt-1 font-mono text-6xl sm:text-7xl font-bold tracking-tight text-[var(--accent)]">
-                      {currentChord.shortName}
+                      {getChordDisplayShortName(currentChord, notation, accidentalPref)}
                     </div>
                     {nextChord && rehearsalSong.slots.length > 1 && (
                       <div className="mt-2 font-mono text-sm text-[var(--text-muted)]">
                         Siguiente:{' '}
-                        <span className="font-bold text-[var(--text-primary)]">{nextChord.shortName}</span>
+                        <span className="font-bold text-[var(--text-primary)]">
+                          {getChordDisplayShortName(nextChord, notation, accidentalPref)}
+                        </span>
                       </div>
                     )}
                   </div>
 
                   <div className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-8 py-5">
                     <ChordDiagram
-                      frets={currentChord.frets}
-                      fingers={currentChord.fingers}
+                      frets={currentVoicing?.frets ?? currentChord.frets}
+                      fingers={currentVoicing?.fingers ?? currentChord.fingers}
                       root={currentChord.root}
-                      baseFret={currentChord.baseFret}
-                      barre={currentChord.barre}
+                      baseFret={currentVoicing?.baseFret ?? currentChord.baseFret}
+                      barre={currentVoicing?.barre ?? currentChord.barre}
+                      tuningId={tuningId}
                       size="lg"
                       interactiveStrings
                     />
@@ -383,6 +403,7 @@ export const SongRegistry: React.FC<SongRegistryProps> = ({
               <div className="flex flex-wrap justify-center gap-2">
                 {rehearsalSong.slots.map((slot, idx) => {
                   const ch = getChordById(slot.chordId);
+                  const chVoicing = getChordVoicings(ch, tuningId)[0];
                   const active = idx === activeSlotIdx;
                   return (
                     <button
@@ -390,7 +411,7 @@ export const SongRegistry: React.FC<SongRegistryProps> = ({
                       type="button"
                       onClick={() => {
                         setActiveSlotIdx(idx);
-                        audioEngine.strumChord(ch.frets);
+                        audioEngine.strumChord(chVoicing?.frets ?? ch.frets);
                       }}
                       className={`rounded-xl border px-3.5 py-2 font-mono text-sm font-bold transition-all ${
                         active
@@ -398,7 +419,7 @@ export const SongRegistry: React.FC<SongRegistryProps> = ({
                           : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)]'
                       }`}
                     >
-                      {ch.shortName}
+                      {getChordDisplayShortName(ch, notation, accidentalPref)}
                     </button>
                   );
                 })}

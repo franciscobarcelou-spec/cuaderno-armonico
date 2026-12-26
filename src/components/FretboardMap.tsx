@@ -1,7 +1,12 @@
 import React, { useState } from 'react';
-import { NoteIndex } from '../types/music';
-import { NOTE_NAMES_FLAT, NOTE_NAMES_SHARP } from '../data/guitarData';
-import { OPEN_STRING_MIDI, audioEngine } from '../lib/audioEngine';
+import {
+  AccidentalPreference,
+  NotationSystem,
+  NoteIndex,
+  TuningId,
+} from '../types/music';
+import { getNoteDict, getTuningById, resolveUseFlat } from '../lib/musicTheory';
+import { audioEngine } from '../lib/audioEngine';
 
 interface FretboardMapProps {
   title: string;
@@ -12,19 +17,13 @@ interface FretboardMapProps {
   chordTonePitchClasses?: NoteIndex[];
   highlightBox?: [number, number];
   preferFlat?: boolean;
+  notation?: NotationSystem;
+  accidentalPref?: AccidentalPreference;
+  tuningId?: TuningId;
+  maxFret?: 12 | 24;
 }
 
-// Display strings top-to-bottom: e (5), B (4), G (3), D (2), A (1), E (0) — matching the PDF!
-const DISPLAY_STRINGS = [
-  { idx: 5, label: 'e' },
-  { idx: 4, label: 'B' },
-  { idx: 3, label: 'G' },
-  { idx: 2, label: 'D' },
-  { idx: 1, label: 'A' },
-  { idx: 0, label: 'E' },
-];
-
-const FRET_MARKERS = [3, 5, 7, 9, 12];
+const FRET_MARKERS = [3, 5, 7, 9, 12, 15, 17, 19, 21, 24];
 
 export const FretboardMap: React.FC<FretboardMapProps> = ({
   title,
@@ -35,15 +34,28 @@ export const FretboardMap: React.FC<FretboardMapProps> = ({
   chordTonePitchClasses,
   highlightBox,
   preferFlat = false,
+  notation = 'spanish',
+  accidentalPref = 'auto',
+  tuningId = 'standard',
+  maxFret = 12,
 }) => {
   const [activeNoteKey, setActiveNoteKey] = useState<string | null>(null);
-  const dict = preferFlat || [1, 3, 5, 8, 10].includes(root) ? NOTE_NAMES_FLAT : NOTE_NAMES_SHARP;
+  const tuning = getTuningById(tuningId);
+  const useFlat = resolveUseFlat(root, preferFlat, accidentalPref);
+  const dict = getNoteDict(notation, useFlat);
+  const flatDict = getNoteDict(notation, true);
+
+  // Display strings top-to-bottom: high string (5) down to low string (0)
+  const displayStrings = [5, 4, 3, 2, 1, 0].map((idx) => ({
+    idx,
+    label: tuning.stringLabels[idx],
+  }));
 
   const scaleSet = new Set(scalePitchClasses);
   const chordToneSet = chordTonePitchClasses ? new Set(chordTonePitchClasses) : null;
 
   const handleNoteClick = (stringIdx: number, fret: number) => {
-    audioEngine.pluckString(stringIdx, fret, 0, 1.35, 0.85);
+    audioEngine.pluckString(stringIdx, fret, 0, 1.35, 0.85, tuning.midi);
     const key = `${stringIdx}-${fret}`;
     setActiveNoteKey(key);
     window.setTimeout(() => {
@@ -51,7 +63,9 @@ export const FretboardMap: React.FC<FretboardMapProps> = ({
     }, 360);
   };
 
-  const frets = Array.from({ length: 13 }, (_, i) => i);
+  const totalCols = maxFret + 1;
+  const frets = Array.from({ length: totalCols }, (_, i) => i);
+  const minWidthPx = maxFret === 24 ? 1280 : 700;
 
   return (
     <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 sm:p-5">
@@ -74,45 +88,48 @@ export const FretboardMap: React.FC<FretboardMapProps> = ({
           {blueNotePitchClass !== undefined && (
             <span className="inline-flex items-center gap-1.5">
               <span className="inline-block h-2.5 w-2.5 rounded-full border-2 border-[var(--accent)] bg-[var(--bg-surface)]" />
-              Nota blue ({NOTE_NAMES_FLAT[blueNotePitchClass]})
+              Nota blue ({flatDict[blueNotePitchClass]})
             </span>
           )}
         </div>
       </div>
 
       <div className="overflow-x-auto pb-1">
-        <div className="min-w-[700px]">
+        <div style={{ minWidth: `${minWidthPx}px` }}>
           <div className="relative rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 py-3">
             {/* Highlight box range */}
             {highlightBox && (
               <div
                 className="pointer-events-none absolute top-1 bottom-7 rounded-md border border-[var(--accent)]/30 bg-[var(--accent)]/[0.05]"
                 style={{
-                  left: `calc(34px + (${highlightBox[0]} / 13) * (100% - 42px))`,
-                  width: `calc(((${highlightBox[1] - highlightBox[0] + 1}) / 13) * (100% - 42px))`,
+                  left: `calc(38px + (${highlightBox[0]} / ${totalCols}) * (100% - 46px))`,
+                  width: `calc(((${highlightBox[1] - highlightBox[0] + 1}) / ${totalCols}) * (100% - 46px))`,
                 }}
               />
             )}
 
             {/* Strings grid */}
             <div className="relative space-y-0">
-              {DISPLAY_STRINGS.map((str, rowIdx) => (
+              {displayStrings.map((str, rowIdx) => (
                 <div key={str.idx} className="relative flex items-center h-8">
                   {/* String name */}
-                  <div className="w-7 shrink-0 text-center font-mono text-xs font-semibold text-[var(--text-muted)]">
+                  <div className="w-8 shrink-0 text-center font-mono text-[11px] font-semibold text-[var(--text-muted)]">
                     {str.label}
                   </div>
 
                   {/* Fret slots */}
-                  <div className="relative grid flex-1 grid-cols-13 items-center h-full">
+                  <div
+                    className="relative grid flex-1 items-center h-full"
+                    style={{ gridTemplateColumns: `repeat(${totalCols}, minmax(0, 1fr))` }}
+                  >
                     {/* Continuous string horizontal wire */}
                     <div
-                      className="pointer-events-none absolute left-0 right-0 bg-[#27272A]/45"
+                      className="pointer-events-none absolute left-0 right-0 bg-[var(--string-metal)]/45"
                       style={{ height: `${1 + rowIdx * 0.25}px` }}
                     />
 
                     {frets.map((fret) => {
-                      const pc = ((OPEN_STRING_MIDI[str.idx] + fret) % 12) as NoteIndex;
+                      const pc = ((tuning.midi[str.idx] + fret) % 12) as NoteIndex;
                       const isRoot = pc === root;
                       const isBlue = blueNotePitchClass !== undefined && pc === blueNotePitchClass;
                       const inScale = scaleSet.has(pc);
@@ -127,7 +144,9 @@ export const FretboardMap: React.FC<FretboardMapProps> = ({
                           className={`relative flex h-full items-center justify-center ${
                             fret === 0
                               ? 'border-r-[3px] border-[var(--text-primary)]'
-                              : 'border-r border-[#D6D1C7]'
+                              : fret === 12 || fret === 24
+                              ? 'border-r-2 border-[var(--accent)]/40'
+                              : 'border-r border-[var(--fret-wire)]'
                           }`}
                         >
                           {show && (
@@ -143,11 +162,11 @@ export const FretboardMap: React.FC<FretboardMapProps> = ({
                                   : isBlue
                                   ? 'border-2 border-[var(--accent)] bg-[var(--bg-surface)] text-[var(--accent)]'
                                   : isChordTone
-                                  ? 'bg-[var(--text-primary)] text-white'
-                                  : 'border border-[#27272A]/70 bg-[var(--bg-surface)] text-[var(--text-primary)]'
+                                  ? 'bg-[var(--text-primary)] text-[var(--bg-surface)]'
+                                  : 'border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)]'
                               }`}
                             >
-                              {isBlue ? NOTE_NAMES_FLAT[pc] : dict[pc]}
+                              {isBlue ? flatDict[pc] : dict[pc]}
                             </button>
                           )}
                         </div>
@@ -160,13 +179,18 @@ export const FretboardMap: React.FC<FretboardMapProps> = ({
 
             {/* Fret numbers row */}
             <div className="mt-2 flex items-center">
-              <div className="w-7 shrink-0" />
-              <div className="grid flex-1 grid-cols-13">
+              <div className="w-8 shrink-0" />
+              <div
+                className="grid flex-1"
+                style={{ gridTemplateColumns: `repeat(${totalCols}, minmax(0, 1fr))` }}
+              >
                 {frets.map((fret) => (
                   <div
                     key={`num-${fret}`}
                     className={`text-center font-mono text-[11px] tabular-nums ${
-                      FRET_MARKERS.includes(fret) ? 'font-semibold text-[var(--text-primary)]' : 'text-[var(--text-muted)]'
+                      FRET_MARKERS.includes(fret)
+                        ? 'font-semibold text-[var(--text-primary)]'
+                        : 'text-[var(--text-muted)]'
                     }`}
                   >
                     {fret}
@@ -176,7 +200,7 @@ export const FretboardMap: React.FC<FretboardMapProps> = ({
             </div>
           </div>
           <p className="mt-2 text-xs text-[var(--text-muted)]">
-            Toca cualquier nota del mástil para escuchar su altura real y verificar tu afinación.
+            Toca cualquier nota del mástil ({tuning.name} · 0–{maxFret} trastes) para escuchar su altura real.
           </p>
         </div>
       </div>

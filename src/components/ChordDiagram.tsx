@@ -1,7 +1,7 @@
 import React from 'react';
-import { ChordBarre, NoteIndex } from '../types/music';
-import { STRING_LABELS } from '../data/guitarData';
-import { OPEN_STRING_MIDI, audioEngine } from '../lib/audioEngine';
+import { ChordBarre, NoteIndex, TuningId } from '../types/music';
+import { getTuningById } from '../lib/musicTheory';
+import { audioEngine } from '../lib/audioEngine';
 
 interface ChordDiagramProps {
   frets: (number | null)[];
@@ -9,6 +9,7 @@ interface ChordDiagramProps {
   root: NoteIndex;
   baseFret?: number;
   barre?: ChordBarre;
+  tuningId?: TuningId;
   size?: 'sm' | 'md' | 'lg';
   interactiveStrings?: boolean;
   onStringPluck?: (stringIdx: number, fret: number) => void;
@@ -20,14 +21,21 @@ export const ChordDiagram: React.FC<ChordDiagramProps> = ({
   root,
   baseFret = 1,
   barre,
+  tuningId = 'standard',
   size = 'md',
   interactiveStrings = false,
   onStringPluck,
 }) => {
-  const width = size === 'lg' ? 220 : size === 'md' ? 150 : 118;
-  const height = size === 'lg' ? 236 : size === 'md' ? 162 : 130;
+  const tuning = getTuningById(tuningId);
+  const nonZero = frets.filter((f): f is number => f !== null && f > 0);
+  const maxFret = nonZero.length > 0 ? Math.max(...nonZero) : baseFret;
+  const fretCount = Math.min(5, Math.max(4, maxFret - baseFret + 1));
 
-  const leftPad = size === 'lg' ? 36 : size === 'md' ? 24 : 20;
+  const width = size === 'lg' ? 224 : size === 'md' ? 152 : 118;
+  const baseHeight = size === 'lg' ? 236 : size === 'md' ? 162 : 130;
+  const height = fretCount === 5 ? Math.round(baseHeight * 1.15) : baseHeight;
+
+  const leftPad = size === 'lg' ? 38 : size === 'md' ? 26 : 20;
   const rightPad = size === 'lg' ? 22 : 16;
   const topPad = size === 'lg' ? 32 : size === 'md' ? 24 : 20;
   const bottomPad = size === 'lg' ? 28 : 22;
@@ -35,21 +43,23 @@ export const ChordDiagram: React.FC<ChordDiagramProps> = ({
   const gridW = width - leftPad - rightPad;
   const gridH = height - topPad - bottomPad;
   const stringGap = gridW / 5;
-  const fretGap = gridH / 4;
-  const dotRadius = size === 'lg' ? 11.5 : size === 'md' ? 7.8 : 6.2;
+  const fretGap = gridH / fretCount;
+  const dotRadius = size === 'lg' ? 11.2 : size === 'md' ? 7.6 : 6.0;
 
   const isRootAt = (sIdx: number, fret: number): boolean => {
-    return (OPEN_STRING_MIDI[sIdx] + fret) % 12 === root;
+    return (tuning.midi[sIdx] + fret) % 12 === root;
   };
 
   const handlePluck = (sIdx: number) => {
     if (!interactiveStrings) return;
     const f = frets[sIdx];
     if (f !== null && f !== undefined) {
-      audioEngine.pluckString(sIdx, f, 0, 1.5, 0.85);
+      audioEngine.pluckString(sIdx, f, 0, 1.5, 0.85, tuning.midi);
       onStringPluck?.(sIdx, f);
     }
   };
+
+  const fretRows = Array.from({ length: fretCount + 1 }, (_, i) => i);
 
   return (
     <svg
@@ -82,7 +92,7 @@ export const ChordDiagram: React.FC<ChordDiagramProps> = ({
       )}
 
       {/* Fret lines and fret numbers */}
-      {[0, 1, 2, 3, 4].map((row) => {
+      {fretRows.map((row) => {
         const y = topPad + row * fretGap;
         return (
           <g key={`fret-${row}`}>
@@ -92,11 +102,11 @@ export const ChordDiagram: React.FC<ChordDiagramProps> = ({
                 y1={y}
                 x2={leftPad + gridW}
                 y2={y}
-                stroke="#D4D0C8"
-                strokeWidth={row === 4 ? 1.4 : 1.1}
+                stroke="var(--fret-wire)"
+                strokeWidth={row === fretCount ? 1.4 : 1.1}
               />
             )}
-            {row < 4 && (
+            {row < fretCount && (
               <text
                 x={leftPad - (size === 'lg' ? 14 : 10)}
                 y={y + fretGap * 0.62}
@@ -113,7 +123,7 @@ export const ChordDiagram: React.FC<ChordDiagramProps> = ({
       })}
 
       {/* Strings */}
-      {STRING_LABELS.map((label, sIdx) => {
+      {tuning.stringLabels.map((label, sIdx) => {
         const x = leftPad + sIdx * stringGap;
         const fret = frets[sIdx];
         const isMuted = fret === null || fret === undefined;
@@ -126,7 +136,6 @@ export const ChordDiagram: React.FC<ChordDiagramProps> = ({
             onClick={() => handlePluck(sIdx)}
             className={interactiveStrings && !isMuted ? 'cursor-pointer group' : ''}
           >
-            {/* Invisible hit area for interactive plucking */}
             {interactiveStrings && !isMuted && (
               <rect
                 x={x - stringGap / 2}
@@ -141,7 +150,7 @@ export const ChordDiagram: React.FC<ChordDiagramProps> = ({
               y1={topPad}
               x2={x}
               y2={topPad + gridH}
-              stroke={isMuted ? '#D4D0C8' : '#27272A'}
+              stroke={isMuted ? 'var(--fret-wire)' : 'var(--string-metal)'}
               strokeWidth={1.1 + (5 - sIdx) * 0.14}
             />
 
@@ -169,15 +178,15 @@ export const ChordDiagram: React.FC<ChordDiagramProps> = ({
               />
             )}
 
-            {/* Bottom string label (E A D G B e) */}
+            {/* Bottom string label (adapts to tuning) */}
             <text
               x={x}
               y={topPad + gridH + (size === 'lg' ? 18 : 14)}
               textAnchor="middle"
-              fontSize={size === 'lg' ? 11.5 : size === 'md' ? 9.5 : 8.5}
+              fontSize={size === 'lg' ? (label.length > 1 ? 9.5 : 11.5) : size === 'md' ? 8.5 : 7.5}
               fontFamily="IBM Plex Mono, monospace"
               fontWeight={500}
-              fill={isMuted ? 'var(--string-metal)' : '#52525B'}
+              fill={isMuted ? 'var(--string-metal)' : 'var(--text-muted)'}
             >
               {label}
             </text>
@@ -186,7 +195,7 @@ export const ChordDiagram: React.FC<ChordDiagramProps> = ({
       })}
 
       {/* Barre indicator */}
-      {barre && barre.fret >= baseFret && barre.fret < baseFret + 4 && (
+      {barre && barre.fret >= baseFret && barre.fret < baseFret + fretCount && (
         <g>
           {(() => {
             const relRow = barre.fret - baseFret;
@@ -224,7 +233,7 @@ export const ChordDiagram: React.FC<ChordDiagramProps> = ({
       {frets.map((fret, sIdx) => {
         if (fret === null || fret === undefined || fret <= 0) return null;
         const relRow = fret - baseFret;
-        if (relRow < 0 || relRow >= 4) return null;
+        if (relRow < 0 || relRow >= fretCount) return null;
 
         const isCoveredByBarre =
           barre &&
@@ -233,7 +242,6 @@ export const ChordDiagram: React.FC<ChordDiagramProps> = ({
           sIdx <= barre.toString;
         const isRoot = isRootAt(sIdx, fret);
 
-        // If covered by barre and NOT a root highlight, skip redundant black circle
         if (isCoveredByBarre && !isRoot) return null;
 
         const cx = leftPad + sIdx * stringGap;
